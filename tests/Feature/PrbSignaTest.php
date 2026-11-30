@@ -10,6 +10,7 @@ use App\Models\RiwayatPengambilanObatPrb;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class PrbSignaTest extends TestCase
@@ -489,5 +490,51 @@ class PrbSignaTest extends TestCase
         $res2027->assertOk();
         $res2027->assertSee('14 Mar 2027');
         $res2027->assertDontSee('14 Mar 2026');
+    }
+
+    public function test_register_prb_hides_export_png_button_and_exports_excel(): void
+    {
+        $riwayat = $this->pasienPrb->riwayatPengambilan()->create([
+            'tanggal_jatuh_tempo' => '2026-12-30',
+            'tanggal_diambil' => '2026-11-30',
+            'kode_diagnosa' => 'I10',
+            'diagnosa' => 'Hipertensi',
+            'sumber' => 'manual',
+        ]);
+        $riwayat->obatPrb()->create([
+            'nama_obat' => 'Amlodipine 10mg',
+            'kategori' => 'prb',
+            'signa' => '1 x 1',
+            'jumlah_hari' => 30,
+            'jumlah_obat' => 30,
+            'sumber' => 'manual',
+        ]);
+
+        $resRegister = $this->actingAs($this->admin)->get(route('admin.prb.register', [
+            'mode' => 'harian',
+            'tanggal' => '2026-11-30',
+        ]));
+        $resRegister->assertOk();
+        $resRegister->assertDontSee('Export Gambar (PNG)');
+        $resRegister->assertSee('Export Excel');
+        $resRegister->assertSee(route('admin.prb.register.export'));
+
+        $resExport = $this->actingAs($this->admin)->get(route('admin.prb.register.export', [
+            'mode' => 'harian',
+            'tanggal' => '2026-11-30',
+        ]));
+        $resExport->assertOk();
+        $resExport->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $tempFile = tempnam(sys_get_temp_dir(), 'reg_prb_');
+        file_put_contents($tempFile, $resExport->streamedContent());
+        $rows = IOFactory::load($tempFile)->getActiveSheet()->toArray();
+        @unlink($tempFile);
+
+        // Baris 4 (index 3) adalah header (5 kolom), baris 5 (index 4) adalah data pasien
+        $this->assertCount(5, $rows);
+        $this->assertCount(5, $rows[3]);
+        $this->assertEquals($this->pasienPrb->pasien->nama, $rows[4][2]);
+        $this->assertStringContainsString('Amlodipine 10mg', $rows[4][4]);
     }
 }

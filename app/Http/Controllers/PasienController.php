@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\LogAktivitas;
 use App\Models\Pasien;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -138,15 +139,69 @@ class PasienController extends Controller
         $diagnosa = $validated['diagnosa'] ?? null;
         unset($validated['diagnosa']);
 
+        $fieldLabels = [
+            'nama' => 'Nama',
+            'nik' => 'NIK',
+            'no_rm' => 'No. RM',
+            'no_bpjs' => 'No. BPJS',
+            'no_hp' => 'No. HP',
+            'tanggal_lahir' => 'Tgl Lahir',
+            'jenis_kelamin' => 'Jenis Kelamin',
+            'alamat' => 'Alamat',
+            'pekerjaan' => 'Pekerjaan',
+            'pendidikan' => 'Pendidikan',
+        ];
+
+        $oldValues = [];
+        foreach (array_keys($fieldLabels) as $field) {
+            $oldValues[$field] = $field === 'tanggal_lahir' && $pasien->tanggal_lahir
+                ? Carbon::parse($pasien->tanggal_lahir)->format('Y-m-d')
+                : (string) ($pasien->{$field} ?? '');
+        }
+        $oldDiagnosa = $pasien->pasienPrb ? (string) ($pasien->pasienPrb->diagnosa ?? '') : null;
+
         $pasien->update($validated);
 
-        if ($pasien->pasienPrb && $request->has('diagnosa')) {
-            $pasien->pasienPrb->update([
-                'diagnosa' => ! empty($diagnosa) ? strtoupper(trim($diagnosa)) : null,
-            ]);
+        $beforeChanges = [];
+        $afterChanges = [];
+        foreach ($fieldLabels as $field => $label) {
+            if (! array_key_exists($field, $validated)) {
+                continue;
+            }
+            $newVal = $field === 'tanggal_lahir' && ! empty($validated[$field])
+                ? Carbon::parse($validated[$field])->format('Y-m-d')
+                : (string) ($validated[$field] ?? '');
+            if ($oldValues[$field] !== $newVal) {
+                $from = $oldValues[$field] !== '' ? $oldValues[$field] : '-';
+                $to = $newVal !== '' ? $newVal : '-';
+                $beforeChanges[] = "{$label}: {$from}";
+                $afterChanges[] = "{$label}: {$to}";
+            }
         }
 
-        LogAktivitas::catat('UPDATE_PASIEN', "Memperbarui profil pasien {$pasien->nama} (NIK: {$pasien->nik}).");
+        if ($pasien->pasienPrb && $request->has('diagnosa')) {
+            $newDiagnosa = ! empty($diagnosa) ? strtoupper(trim($diagnosa)) : null;
+            $pasien->pasienPrb->update([
+                'diagnosa' => $newDiagnosa,
+            ]);
+            if ((string) $oldDiagnosa !== (string) ($newDiagnosa ?? '')) {
+                $from = ($oldDiagnosa ?? '') !== '' ? $oldDiagnosa : '-';
+                $to = ($newDiagnosa ?? '') !== '' ? $newDiagnosa : '-';
+                $beforeChanges[] = "Diagnosa PRB: {$from}";
+                $afterChanges[] = "Diagnosa PRB: {$to}";
+            }
+        }
+
+        $namaPetugas = auth()->user()?->nama_gelar ?? auth()->user()?->nama ?? 'Petugas';
+        $deskripsi = "Memperbarui profil pasien {$pasien->nama} (NIK: {$pasien->nik}) oleh {$namaPetugas}";
+        if (! empty($beforeChanges)) {
+            $deskripsi .= ":\n• Data Sebelumnya: ".implode(', ', $beforeChanges)
+                ."\n• Diubah Menjadi: ".implode(', ', $afterChanges);
+        } else {
+            $deskripsi .= ' (tidak ada perubahan data).';
+        }
+
+        LogAktivitas::catat('UPDATE_PASIEN', $deskripsi);
 
         return redirect()->back()->with('success', "Data profil pasien {$pasien->nama} berhasil diperbarui.");
     }

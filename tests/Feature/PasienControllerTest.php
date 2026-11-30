@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\LogAktivitas;
 use App\Models\Pasien;
 use App\Models\PasienPrb;
 use App\Models\Pengguna;
@@ -254,5 +255,28 @@ class PasienControllerTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors(['no_hp']);
+    }
+
+    public function test_update_pasien_logs_changed_fields_in_log_aktivitas(): void
+    {
+        $pasien = Pasien::create([
+            'nik' => '3501010101900010',
+            'nama' => 'Pasien Log Detail',
+            'tanggal_lahir' => '1990-01-01',
+            'no_hp' => '628111111111',
+            'alamat' => 'Jl. Lama No. 1',
+        ]);
+
+        $this->actingAs($this->admin)->put(route('admin.pasien.update', $pasien->id), [
+            'nama' => 'Pasien Log Detail',
+            'nik' => '3501010101900010',
+            'no_hp' => '082222222222',
+            'alamat' => 'Jl. Baru No. 9',
+        ])->assertRedirect();
+
+        $log = LogAktivitas::where('aksi', 'UPDATE_PASIEN')->latest('id')->first();
+        $this->assertNotNull($log);
+        $this->assertStringContainsString('Data Sebelumnya: No. HP: 628111111111, Alamat: Jl. Lama No. 1', $log->deskripsi);
+        $this->assertStringContainsString('Diubah Menjadi: No. HP: 6282222222222, Alamat: Jl. Baru No. 9', $log->deskripsi);
     }
 }

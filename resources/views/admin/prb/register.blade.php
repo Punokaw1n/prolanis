@@ -32,15 +32,13 @@
             @php
                 $cetakParams = request()->all();
             @endphp
-            <button type="button"
-                id="btn-export-register-image"
-                onclick="exportRegisterImage('{{ route('admin.prb.register.cetak', array_merge($cetakParams, ['export_image' => 1])) }}')"
-                class="py-2 px-4 inline-flex items-center gap-x-2 text-xs font-bold rounded-lg border border-transparent bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition-all hover:shadow hover:-translate-y-0.5 active:translate-y-0 cursor-pointer disabled:opacity-60 disabled:pointer-events-none">
+            <a href="{{ route('admin.prb.register.export', $cetakParams) }}"
+                class="py-2 px-4 inline-flex items-center gap-x-2 text-xs font-bold rounded-lg border border-transparent bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition-all hover:shadow hover:-translate-y-0.5 active:translate-y-0 cursor-pointer">
                 <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0-4-4m4 4 4-4M4 20h16" />
                 </svg>
-                <span id="btn-export-register-image-text">Export Gambar (PNG)</span>
-            </button>
+                Export Excel
+            </a>
             <a href="{{ route('admin.prb.register.cetak', array_merge($cetakParams, ['autoprint' => 1])) }}" target="_blank" class="py-2 px-4 inline-flex items-center gap-x-2 text-xs font-bold rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition-all hover:shadow hover:-translate-y-0.5 active:translate-y-0 cursor-pointer">
                 <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24-1.076-.64-2.124-1.22-3.089m0 0a15.34 15.34 0 0 1 2.22-2.179m-2.22 2.179c1.077-.24 2.124-.64 3.089-1.22M17.28 13.829c.24-1.076.64-2.124 1.22-3.089m0 0a15.34 15.34 0 0 0-2.22-2.179m2.22 2.179c-1.077-.24-2.124-.64-3.089-1.22M6.75 6.75h10.5a2.25 2.25 0 0 1 2.25 2.25v6.75a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 15.75V9a2.25 2.25 0 0 1 2.25-2.25Z" />
@@ -420,58 +418,4 @@
         @endif
     </div>
 </div>
-
-<script>
-    let exportRegisterTimer = null;
-
-    function resetExportRegisterBtn() {
-        const btn = document.getElementById('btn-export-register-image');
-        const txt = document.getElementById('btn-export-register-image-text');
-        if (btn) btn.disabled = false;
-        if (txt) txt.textContent = 'Export Gambar (PNG)';
-        if (exportRegisterTimer) {
-            clearTimeout(exportRegisterTimer);
-            exportRegisterTimer = null;
-        }
-    }
-
-    function exportRegisterImage(url) {
-        const btn = document.getElementById('btn-export-register-image');
-        const txt = document.getElementById('btn-export-register-image-text');
-        if (btn) btn.disabled = true;
-        if (txt) txt.textContent = 'Membuat Gambar...';
-
-        let iframe = document.getElementById('register-export-iframe');
-        if (!iframe) {
-            iframe = document.createElement('iframe');
-            iframe.id = 'register-export-iframe';
-            iframe.style.position = 'fixed';
-            iframe.style.left = '-99999px';
-            iframe.style.top = '0';
-            iframe.style.width = '1122px';
-            iframe.style.height = '850px';
-            iframe.style.border = '0';
-            iframe.style.visibility = 'hidden';
-            document.body.appendChild(iframe);
-        }
-
-        const sep = url.includes('?') ? '&' : '?';
-        iframe.src = url + sep + '_ts=' + Date.now();
-
-        if (exportRegisterTimer) clearTimeout(exportRegisterTimer);
-        exportRegisterTimer = setTimeout(() => {
-            resetExportRegisterBtn();
-        }, 15000);
-    }
-
-    window.addEventListener('message', function (event) {
-        if (event.origin !== window.location.origin) return;
-        if (event.data && (event.data.type === 'register-image-exported' || event.data.type === 'register-image-error')) {
-            resetExportRegisterBtn();
-            if (event.data.type === 'register-image-error') {
-                alert('Gagal mengekspor gambar register. Silakan coba lagi atau gunakan Cetak Lembar Register.');
-            }
-        }
-    });
-</script>
 @endsection
