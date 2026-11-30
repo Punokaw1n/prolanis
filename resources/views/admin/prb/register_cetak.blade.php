@@ -325,7 +325,7 @@
                 <div class="kop-dinas">DINAS KESEHATAN KOTA SURABAYA</div>
                 <div class="kop-puskesmas">PUSKESMAS KALIJUDAN</div>
                 <div class="kop-alamat">
-                    Jl. Kalijudan No. 123 Surabaya 60114 | Telp. (031) 3824566 | Email: pusk.kalijudan@surabaya.go.id
+                    Jl. Kalijudan No. 123 Surabaya 60114 | Telp. (031) 3824566 | Email: pkm.kalijudan@surabaya.go.id
                 </div>
             </div>
         </div>

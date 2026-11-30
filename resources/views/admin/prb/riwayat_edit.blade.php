@@ -508,12 +508,16 @@
                                                 <input type="number" step="any" min="0"
                                                     x-model="obat.signa1"
                                                     @input="hitungOtomatisJumlah(obat)"
+                                                    oninvalid="this.setCustomValidity('Angka signa tidak boleh kurang dari 0.')"
+                                                    oninput="this.setCustomValidity('')"
                                                     class="py-1 px-1 text-center w-12 border border-gray-300 rounded-md text-xs font-mono font-bold text-gray-800 focus:border-blue-500 focus:ring-blue-500 bg-white shadow-2xs"
                                                     placeholder="1">
                                                 <span class="text-xs font-bold text-gray-400 select-none">×</span>
                                                 <input type="number" step="any" min="0"
                                                     x-model="obat.signa2"
                                                     @input="hitungOtomatisJumlah(obat)"
+                                                    oninvalid="this.setCustomValidity('Angka signa tidak boleh kurang dari 0.')"
+                                                    oninput="this.setCustomValidity('')"
                                                     class="py-1 px-1 text-center w-12 border border-gray-300 rounded-md text-xs font-mono font-bold text-gray-800 focus:border-blue-500 focus:ring-blue-500 bg-white shadow-2xs"
                                                     placeholder="1">
                                             </div>
@@ -527,6 +531,8 @@
                                                 x-model="obat.jumlah_hari" 
                                                 @input="hitungOtomatisJumlah(obat)"
                                                 min="1" max="90" 
+                                                oninvalid="this.setCustomValidity(this.validity.rangeUnderflow ? 'Jumlah hari minimal 1 hari.' : (this.validity.rangeOverflow ? 'Jumlah hari maksimal 90 hari.' : 'Masukkan jumlah hari yang valid (1–90).'))"
+                                                oninput="this.setCustomValidity('')"
                                                 class="py-1 px-1 text-center w-14 border border-gray-300 rounded-md text-xs font-semibold text-gray-700 bg-white focus:border-blue-500 shadow-2xs">
                                         </td>
 
@@ -537,6 +543,8 @@
                                                     :name="'obat[' + index + '][jumlah_obat]'" 
                                                     x-model="obat.jumlah_obat" 
                                                     min="1" 
+                                                    oninvalid="this.setCustomValidity('Jumlah obat minimal 1 butir/unit.')"
+                                                    oninput="this.setCustomValidity('')"
                                                     class="py-1 px-1.5 text-center w-16 border border-blue-300 rounded-md text-xs font-bold text-blue-700 bg-blue-50/50 focus:border-blue-500 shadow-2xs">
                                                 <span class="text-[10px] text-gray-400">bt</span>
                                             </div>
