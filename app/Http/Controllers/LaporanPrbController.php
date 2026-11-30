@@ -35,6 +35,12 @@ class LaporanPrbController extends Controller
                 'keterangan' => 'Daftar seluruh pasien PRB yang berstatus Aktif.',
                 'route' => route('admin.prb.laporan.aktif'),
             ],
+            [
+                'no' => 4,
+                'nama' => 'Register / Absensi PRB',
+                'keterangan' => 'Lembar absensi dan rekap serah terima obat pasien PRB per periode serta cetak.',
+                'route' => route('admin.prb.register'),
+            ],
         ];
 
         return view('admin.prb.laporan.index', compact('daftarLaporan'));

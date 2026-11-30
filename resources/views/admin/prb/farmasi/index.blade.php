@@ -372,7 +372,7 @@
                             <!-- Nama Pasien (Link Biru untuk masuk ke menu detail beri obat) -->
                             <td class="py-2.5 px-4 whitespace-nowrap">
                                 <a href="{{ route('admin.prb.farmasi.show', $item->id) }}" 
-                                   class="text-blue-600 hover:text-blue-800 underline font-bold uppercase transition-colors" 
+                                   class="text-blue-600 hover:text-blue-800 underline font-bold transition-colors" 
                                    title="Klik nama pasien untuk membuka halaman detail & memberi obat">
                                     {{ $pasien->nama ?? 'Tanpa Nama' }}
                                 </a>
@@ -578,7 +578,7 @@
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-gray-50 p-3.5 rounded-xl border border-gray-200">
                             <div>
                                 <span class="text-gray-500 block text-[11px]">Nama Pasien</span>
-                                <span class="font-bold text-gray-900 text-sm uppercase" x-text="selectedResep.nama"></span>
+                                <span class="font-bold text-gray-900 text-sm" x-text="selectedResep.nama"></span>
                             </div>
                             <div>
                                 <span class="text-gray-500 block text-[11px]">Kode RM / NIK</span>

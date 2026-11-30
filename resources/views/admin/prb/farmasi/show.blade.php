@@ -159,7 +159,7 @@
         <div class="flex flex-wrap items-center gap-2">
             <!-- Nama Pasien -->
             <span class="font-bold text-sm sm:text-base text-gray-900 pr-2">
-                {{ strtoupper($pasien->nama ?? 'Tanpa Nama') }}
+                {{ $pasien->nama ?? 'Tanpa Nama' }}
             </span>
 
             <!-- Badge Gender -->
@@ -758,7 +758,7 @@
                         <div class="border-t border-black pt-2 mt-2 text-[10px] font-serif leading-relaxed">
                             <div class="grid grid-cols-12 gap-x-1">
                                 <div class="col-span-2 font-bold">Pro</div>
-                                <div class="col-span-10">: <strong class="uppercase text-xs">{{ $pasien->nama ?? 'Tanpa Nama' }}</strong></div>
+                                <div class="col-span-10">: <strong class="text-xs">{{ $pasien->nama ?? 'Tanpa Nama' }}</strong></div>
                                 
                                 <div class="col-span-2 font-bold">Umur</div>
                                 <div class="col-span-10 flex items-center justify-between">
@@ -974,7 +974,7 @@
             <table style="width: 100%; border-collapse: collapse; border: none;">
                 <tr style="border: none;">
                     <td style="width: 55px; font-weight: bold; border: none; padding: 1px 0;">Pro</td>
-                    <td style="border: none; padding: 1px 0;">: <strong style="text-transform: uppercase; font-size: 13.5px;">{{ $pasien->nama ?? 'Tanpa Nama' }}</strong></td>
+                    <td style="border: none; padding: 1px 0;">: <strong style="font-size: 13.5px;">{{ $pasien->nama ?? 'Tanpa Nama' }}</strong></td>
                 </tr>
                 <tr style="border: none;">
                     <td style="font-weight: bold; border: none; padding: 1px 0;">Umur</td>

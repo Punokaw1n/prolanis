@@ -10,6 +10,8 @@
                 <span>/</span>
                 <a href="{{ route('admin.prb.index') }}" class="hover:text-blue-600 transition-colors">Program Rujuk Balik</a>
                 <span>/</span>
+                <a href="{{ route('admin.prb.laporan.index') }}" class="hover:text-blue-600 transition-colors">Laporan</a>
+                <span>/</span>
                 <span class="text-gray-800 font-semibold">Buku Register & Absensi</span>
             </div>
             <h1 class="text-2xl font-bold text-gray-900 tracking-tight sm:text-3xl">Buku Register Pasien PRB</h1>
@@ -20,11 +22,11 @@
 
         <!-- Tombol Aksi Cetak -->
         <div class="flex items-center gap-2">
-            <a href="{{ route('admin.prb.index') }}" class="py-2 px-3.5 inline-flex items-center gap-x-2 text-xs font-semibold rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 shadow-2xs transition-colors">
+            <a href="{{ route('admin.prb.laporan.index') }}" class="py-2 px-3.5 inline-flex items-center gap-x-2 text-xs font-semibold rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 shadow-2xs transition-colors">
                 <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
                 </svg>
-                Data Pasien PRB
+                Kembali ke Laporan
             </a>
 
             @php

@@ -229,10 +229,10 @@ class AuthTest extends TestCase
         $response->assertSee('dr. Ageng Rusbaya');
         $response->assertSee('Kepala Puskesmas');
 
-        // Dokter Ageng melihat menu dokter (Pasien, PRB)
+        // Dokter Ageng melihat menu dokter (Pasien, PRB, Laporan)
         $response->assertSee(route('admin.pasien.index'));
         $response->assertSee(route('admin.prb.index'));
-        $response->assertSee(route('admin.prb.register'));
+        $response->assertSee(route('admin.prb.laporan.index'));
         $response->assertSee(route('admin.prb.pengingat'));
         $response->assertSee(route('admin.import.prb'));
         $response->assertSee(route('admin.import.obat-prb'));
@@ -304,9 +304,9 @@ class AuthTest extends TestCase
         $response = $this->actingAs($dokter)->get('/admin/dashboard');
 
         $response->assertOk();
-        // Dokter sees PRB submenus including Pengingat WA
+        // Dokter sees PRB submenus including Laporan & Pengingat WA
         $response->assertSee(route('admin.prb.index'));
-        $response->assertSee(route('admin.prb.register'));
+        $response->assertSee(route('admin.prb.laporan.index'));
         $response->assertSee(route('admin.prb.pengingat'));
         $response->assertSee(route('admin.import.prb'));
 
@@ -334,9 +334,9 @@ class AuthTest extends TestCase
         $responseApoteker = $this->actingAs($apoteker)->get('/admin/dashboard');
 
         $responseApoteker->assertOk();
-        // Apoteker sees PRB, Farmasi PRB, & Pengingat WA
+        // Apoteker sees PRB, Laporan, Farmasi PRB, & Pengingat WA
         $responseApoteker->assertSee(route('admin.prb.index'));
-        $responseApoteker->assertSee(route('admin.prb.register'));
+        $responseApoteker->assertSee(route('admin.prb.laporan.index'));
         $responseApoteker->assertSee(route('admin.prb.farmasi.index'));
         $responseApoteker->assertSee(route('admin.prb.pengingat'));
         $responseApoteker->assertSee(route('admin.import.prb'));
@@ -659,9 +659,9 @@ class AuthTest extends TestCase
         $response->assertSee('Waji, S.Kep.,Ns');
         $response->assertSee('Perawat');
 
-        // Perawat melihat menu PRB & Register
+        // Perawat melihat menu PRB & dapat mengakses Register PRB
         $response->assertSee(route('admin.prb.index'));
-        $response->assertSee(route('admin.prb.register'));
+        $this->actingAs($perawat)->get(route('admin.prb.register'))->assertOk();
 
         // Perawat TIDAK melihat menu Farmasi PRB (menu apoteker) maupun Pengingat WA
         $response->assertDontSee(route('admin.prb.farmasi.index'));
