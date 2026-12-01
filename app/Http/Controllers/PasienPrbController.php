@@ -386,7 +386,26 @@ class PasienPrbController extends Controller
             ->filter()
             ->toArray();
 
-        return view('admin.prb.riwayat_create', compact('prb', 'masterObatPrb', 'masterObatNonPrb', 'lastRiwayat', 'saranDiagnosa', 'programPasien', 'presetDiagnosaPrb'));
+        $pendingSchedules = $prb->riwayatPengambilan()
+            ->whereNull('tanggal_diambil')
+            ->whereNotNull('tanggal_jatuh_tempo')
+            ->orderBy('tanggal_jatuh_tempo', 'asc')
+            ->get()
+            ->groupBy(fn ($r) => $r->diagnosa_group_key)
+            ->map(function ($items) {
+                $first = $items->first();
+                $jatuhTempo = Carbon::parse($first->tanggal_jatuh_tempo);
+                $minDate = $jatuhTempo->copy()->subDay();
+
+                return [
+                    'jatuh_tempo' => $jatuhTempo->format('Y-m-d'),
+                    'jatuh_tempo_label' => $jatuhTempo->translatedFormat('d M Y'),
+                    'min_date' => $minDate->format('Y-m-d'),
+                    'min_date_label' => $minDate->translatedFormat('d M Y'),
+                ];
+            });
+
+        return view('admin.prb.riwayat_create', compact('prb', 'masterObatPrb', 'masterObatNonPrb', 'lastRiwayat', 'saranDiagnosa', 'programPasien', 'presetDiagnosaPrb', 'pendingSchedules'));
     }
 
     public function storeRiwayat(Request $request, $id)
@@ -427,6 +446,21 @@ class PasienPrbController extends Controller
 
         if ($noHpError = $this->validateAndSyncPasienNoHp($request, $prb->pasien)) {
             return $noHpError;
+        }
+
+        $pendingRiwayatAwal = $this->findPendingRiwayatForDiagnosa($prb, $effectiveKodeDiagnosa, $effectiveDiagnosa);
+        if (! $prb->allow_early_pickup && $pendingRiwayatAwal && $pendingRiwayatAwal->tanggal_jatuh_tempo) {
+            $tanggalDiambilCarbon = Carbon::parse($request->tanggal_diambil)->startOfDay();
+            $jatuhTempoCarbon = Carbon::parse($pendingRiwayatAwal->tanggal_jatuh_tempo)->startOfDay();
+            $minimalTanggalCarbon = $jatuhTempoCarbon->copy()->subDay();
+
+            if ($tanggalDiambilCarbon->lt($minimalTanggalCarbon)) {
+                return back()
+                    ->withErrors([
+                        'tanggal_diambil' => "Belum memasuki H-1 jatuh tempo ({$jatuhTempoCarbon->translatedFormat('d M Y')}) untuk diagnosa {$effectiveDiagnosa}. Pengambilan obat baru dapat dicatat mulai {$minimalTanggalCarbon->translatedFormat('d M Y')}. Jika kondisi darurat, hubungi Admin untuk mengaktifkan Izin Ambil Lebih Awal.",
+                    ])
+                    ->withInput();
+            }
         }
 
         return \DB::transaction(function () use ($prb, $request, $id, $effectiveDiagnosa) {
@@ -620,7 +654,10 @@ class PasienPrbController extends Controller
             ->filter()
             ->toArray();
 
-        return view('admin.prb.riwayat_edit', compact('prb', 'riwayat', 'masterObatPrb', 'masterObatNonPrb', 'lastRiwayat', 'saranDiagnosa', 'programPasien', 'presetDiagnosaPrb'));
+        $nextPending = $this->findLinkedNextPending($riwayat);
+        $initialJatuhTempo = ($nextPending?->tanggal_jatuh_tempo ?? $riwayat->tanggal_jatuh_tempo)?->format('Y-m-d');
+
+        return view('admin.prb.riwayat_edit', compact('prb', 'riwayat', 'masterObatPrb', 'masterObatNonPrb', 'lastRiwayat', 'saranDiagnosa', 'programPasien', 'presetDiagnosaPrb', 'nextPending', 'initialJatuhTempo'));
     }
 
     public function updateRiwayat(Request $request, $riwayat_id)
@@ -688,8 +725,25 @@ class PasienPrbController extends Controller
             return $noHpError;
         }
 
+        $nextPending = $this->findLinkedNextPending($riwayat);
+        $oldTanggalDiambil = $riwayat->tanggal_diambil?->toDateString();
+        $oldJatuhTempo = $riwayat->tanggal_jatuh_tempo?->toDateString();
+
+        $riwayatJatuhTempo = $request->tanggal_jatuh_tempo;
+        if ($nextPending) {
+            $riwayatJatuhTempo = ($oldTanggalDiambil && $oldJatuhTempo === $oldTanggalDiambil && $request->filled('tanggal_diambil'))
+                ? $request->tanggal_diambil
+                : ($oldJatuhTempo ?? $request->tanggal_jatuh_tempo);
+
+            $nextPending->update([
+                'tanggal_jatuh_tempo' => $request->tanggal_jatuh_tempo,
+                'kode_diagnosa' => $request->kode_diagnosa,
+                'diagnosa' => $request->diagnosa ?: ($riwayat->diagnosa ?: null),
+            ]);
+        }
+
         $updateData = [
-            'tanggal_jatuh_tempo' => $request->tanggal_jatuh_tempo,
+            'tanggal_jatuh_tempo' => $riwayatJatuhTempo,
             'tanggal_diambil' => $request->tanggal_diambil,
             'kode_diagnosa' => $request->kode_diagnosa,
             'diagnosa' => $request->diagnosa ?: ($riwayat->diagnosa ?: null),
@@ -800,6 +854,7 @@ class PasienPrbController extends Controller
         $namaPasien = $riwayat->pasienPrb?->pasien?->nama ?? 'Pasien';
         $tglInfo = $riwayat->tanggal_diambil ? $riwayat->tanggal_diambil->translatedFormat('d M Y') : ($riwayat->tanggal_jatuh_tempo ? $riwayat->tanggal_jatuh_tempo->translatedFormat('d M Y') : '-');
         $diagInfo = $riwayat->diagnosa_lengkap ?? 'PRB';
+        $targetGroupKey = strtoupper((string) $riwayat->diagnosa_group_key);
 
         $obatHapus = $riwayat->obatPrb->map(function ($o) {
             $detail = $o->nama_obat;
@@ -813,17 +868,32 @@ class PasienPrbController extends Controller
             return $detail;
         })->implode(', ');
 
+        $deletedNextDueLabel = null;
+        if ($nextPending = $this->findLinkedNextPending($riwayat)) {
+            $deletedNextDueLabel = $nextPending->tanggal_jatuh_tempo
+                ? $nextPending->tanggal_jatuh_tempo->translatedFormat('d M Y')
+                : null;
+            $nextPending->delete();
+        }
+
         $riwayat->obatPrb()->delete();
         $riwayat->delete();
 
         $logHapus = "Menghapus riwayat resep obat ({$diagInfo}) pasien {$namaPasien} tanggal {$tglInfo}";
+        if ($deletedNextDueLabel) {
+            $logHapus .= " beserta jadwal jatuh tempo selanjutnya ({$deletedNextDueLabel})";
+        }
         if ($obatHapus) {
             $logHapus .= ":\n• Rincian Obat: {$obatHapus}";
         }
 
         LogAktivitas::catat('HAPUS_RESEP_PRB', $logHapus);
 
-        return redirect()->route('admin.prb.show', $pasien_prb_id)->with('success', 'Riwayat pengambilan obat berhasil dihapus.');
+        $successMessage = $deletedNextDueLabel
+            ? "Riwayat pengambilan obat beserta jadwal jatuh tempo selanjutnya ({$deletedNextDueLabel}) berhasil dihapus."
+            : 'Riwayat pengambilan obat berhasil dihapus.';
+
+        return redirect()->route('admin.prb.show', $pasien_prb_id)->with('success', $successMessage);
     }
 
     private function normalizePhoneNumber($phone)
@@ -858,6 +928,78 @@ class PasienPrbController extends Controller
         LogAktivitas::catat('UBAH_STATUS_PRB', "Mengubah status keaktifan PRB pasien {$namaPasien} menjadi {$statusBaru}");
 
         return redirect()->back()->with('success', 'Status keaktifan pasien berhasil diubah menjadi: '.($prb->status_keaktifan == 'aktif' ? 'Aktif' : 'Tidak Aktif'));
+    }
+
+    public function toggleEarlyPickup($id)
+    {
+        if (! auth()->user()?->isAdmin() || auth()->user()?->isDokter()) {
+            abort(403, 'Akses ditolak. Hanya Administrator yang berhak mengatur izin pengambilan lebih awal.');
+        }
+
+        $prb = PasienPrb::with('pasien')->findOrFail($id);
+        $prb->allow_early_pickup = ! $prb->allow_early_pickup;
+        $prb->save();
+
+        $namaPasien = $prb->pasien?->nama ?? 'Pasien';
+        $statusLabel = $prb->allow_early_pickup ? 'Diaktifkan' : 'Dinonaktifkan';
+        LogAktivitas::catat('IZIN_DARURAT_PRB', "{$statusLabel} izin pengambilan obat lebih awal (darurat) untuk pasien {$namaPasien}.");
+
+        return redirect()->back()->with('success', "Izin pengambilan obat lebih awal (darurat) berhasil {$statusLabel}.");
+    }
+
+    private function findPendingRiwayatForDiagnosa(PasienPrb $prb, string $kodeDiagnosa, string $diagnosa): ?RiwayatPengambilanObatPrb
+    {
+        $pendingRows = $prb->riwayatPengambilan()
+            ->whereNull('tanggal_diambil')
+            ->orderBy('tanggal_jatuh_tempo', 'asc')
+            ->get();
+
+        if ($pendingRows->isEmpty()) {
+            return null;
+        }
+
+        $targetKey = $kodeDiagnosa !== ''
+            ? strtoupper($kodeDiagnosa)
+            : strtoupper($diagnosa);
+
+        $match = $pendingRows->first(fn ($row): bool => strtoupper((string) $row->diagnosa_group_key) === $targetKey);
+        if ($match) {
+            return $match;
+        }
+
+        if ($kodeDiagnosa !== '') {
+            $prbDiag = strtoupper(trim((string) ($prb->diagnosa ?? '')));
+            $diagUpper = strtoupper($diagnosa);
+
+            return $pendingRows->first(function ($row) use ($diagUpper, $prbDiag): bool {
+                if (! empty($row->kode_diagnosa)) {
+                    return false;
+                }
+                $rowDiag = strtoupper(trim((string) ($row->diagnosa ?? '')));
+
+                return $rowDiag === $diagUpper || ($rowDiag === '' && $diagUpper === $prbDiag);
+            });
+        }
+
+        return null;
+    }
+
+    private function findLinkedNextPending(RiwayatPengambilanObatPrb $riwayat): ?RiwayatPengambilanObatPrb
+    {
+        if ($riwayat->tanggal_diambil === null) {
+            return null;
+        }
+
+        $targetGroupKey = strtoupper((string) $riwayat->diagnosa_group_key);
+
+        return RiwayatPengambilanObatPrb::where('pasien_prb_id', $riwayat->pasien_prb_id)
+            ->where('id', '!=', $riwayat->id)
+            ->whereNull('tanggal_diambil')
+            ->whereDoesntHave('obatPrb')
+            ->whereDate('tanggal_jatuh_tempo', '>=', $riwayat->tanggal_diambil->toDateString())
+            ->orderBy('tanggal_jatuh_tempo', 'asc')
+            ->get()
+            ->first(fn ($row): bool => strtoupper((string) $row->diagnosa_group_key) === $targetGroupKey);
     }
 
     /**

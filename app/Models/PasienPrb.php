@@ -8,6 +8,10 @@ class PasienPrb extends Model
 {
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'allow_early_pickup' => 'boolean',
+    ];
+
     public function pasien()
     {
         return $this->belongsTo(Pasien::class);

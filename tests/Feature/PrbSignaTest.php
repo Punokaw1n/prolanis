@@ -537,4 +537,182 @@ class PrbSignaTest extends TestCase
         $this->assertEquals($this->pasienPrb->pasien->nama, $rows[4][2]);
         $this->assertStringContainsString('Amlodipine 10mg', $rows[4][4]);
     }
+
+    public function test_blocks_early_pickup_before_h_minus_1_unless_different_diagnosa_or_admin_enables_emergency(): void
+    {
+        // Pasien punya jadwal pending Hipertensi (I10) jatuh tempo 3 Des 2026 (H-1 = 2 Des 2026)
+        $this->pasienPrb->riwayatPengambilan()->create([
+            'tanggal_jatuh_tempo' => '2026-12-03',
+            'tanggal_diambil' => null,
+            'kode_diagnosa' => 'I10',
+            'diagnosa' => 'Hipertensi',
+            'sumber' => 'manual',
+        ]);
+
+        // 1. Dokter mencoba catat pengambilan tgl 1 Des 2026 (< H-1) untuk I10 -> DITOLAK
+        $resBlocked = $this->actingAs($this->admin)->post(
+            route('admin.prb.riwayat.store', $this->pasienPrb->id),
+            [
+                'tanggal_diambil' => '2026-12-01',
+                'tanggal_jatuh_tempo' => '2027-01-01',
+                'kode_diagnosa' => 'I10',
+                'diagnosa' => 'Hipertensi',
+                'obat' => [
+                    ['nama' => 'Amlodipine 10mg', 'kategori' => 'prb', 'signa' => '1 x 1', 'jumlah_hari' => 30, 'jumlah_obat' => 30],
+                ],
+            ]
+        );
+        $resBlocked->assertSessionHasErrors(['tanggal_diambil']);
+
+        // 2. Dokter mencatat tgl 1 Des 2026 untuk diagnosa BERBEDA (E11) -> DIPERBOLEHKAN
+        $resDiffDiag = $this->actingAs($this->admin)->post(
+            route('admin.prb.riwayat.store', $this->pasienPrb->id),
+            [
+                'tanggal_diambil' => '2026-12-01',
+                'tanggal_jatuh_tempo' => '2027-01-01',
+                'kode_diagnosa' => 'E11',
+                'diagnosa' => 'Diabetes Melitus',
+                'obat' => [
+                    ['nama' => 'Metformin 500mg', 'kategori' => 'prb', 'signa' => '2 x 1', 'jumlah_hari' => 30, 'jumlah_obat' => 60],
+                ],
+            ]
+        );
+        $resDiffDiag->assertRedirect(route('admin.prb.show', $this->pasienPrb->id));
+
+        // 3. Dokter mencoba catat H-1 (2 Des 2026) untuk I10 -> DIPERBOLEHKAN
+        $resHMinus1 = $this->actingAs($this->admin)->post(
+            route('admin.prb.riwayat.store', $this->pasienPrb->id),
+            [
+                'tanggal_diambil' => '2026-12-02',
+                'tanggal_jatuh_tempo' => '2027-01-02',
+                'kode_diagnosa' => 'I10',
+                'diagnosa' => 'Hipertensi',
+                'obat' => [
+                    ['nama' => 'Amlodipine 10mg', 'kategori' => 'prb', 'signa' => '1 x 1', 'jumlah_hari' => 30, 'jumlah_obat' => 30],
+                ],
+            ]
+        );
+        $resHMinus1->assertRedirect(route('admin.prb.show', $this->pasienPrb->id));
+
+        // Sekarang pending I10 jatuh tempo 2 Jan 2027 (H-1 = 1 Jan 2027).
+        // 4. Dokter ($this->admin = 'Dokter Penguji') tidak boleh toggle izin darurat
+        $this->actingAs($this->admin)->put(route('admin.prb.toggle-early-pickup', $this->pasienPrb->id))
+            ->assertForbidden();
+
+        // 5. Admin murni mengaktifkan izin darurat -> pengambilan sebelum H-1 oleh dokter berhasil, lalu dinonaktifkan lagi
+        $pureAdmin = Pengguna::create([
+            'nama' => 'Admin Murni',
+            'email' => 'admin_murni@prolanis.test',
+            'password' => Hash::make('password123'),
+            'peran' => 'admin',
+            'jabatan' => 'Admin',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($pureAdmin)->put(route('admin.prb.toggle-early-pickup', $this->pasienPrb->id))
+            ->assertRedirect();
+        $this->assertTrue($this->pasienPrb->fresh()->allow_early_pickup);
+
+        $resEmergency = $this->actingAs($this->admin)->post(
+            route('admin.prb.riwayat.store', $this->pasienPrb->id),
+            [
+                'tanggal_diambil' => '2026-12-10',
+                'tanggal_jatuh_tempo' => '2027-01-10',
+                'kode_diagnosa' => 'I10',
+                'diagnosa' => 'Hipertensi',
+                'obat' => [
+                    ['nama' => 'Amlodipine 10mg', 'kategori' => 'prb', 'signa' => '1 x 1', 'jumlah_hari' => 30, 'jumlah_obat' => 30],
+                ],
+            ]
+        );
+        $resEmergency->assertRedirect(route('admin.prb.show', $this->pasienPrb->id));
+
+        $this->actingAs($pureAdmin)->put(route('admin.prb.toggle-early-pickup', $this->pasienPrb->id))
+            ->assertRedirect();
+        $this->assertFalse($this->pasienPrb->fresh()->allow_early_pickup);
+    }
+
+    public function test_deleting_riwayat_also_deletes_linked_next_pending_schedule_for_same_diagnosa(): void
+    {
+        // Simpan pengambilan 30 Nov 2026 (E11) -> otomatis membuat jadwal pending 30 Des 2026 (E11)
+        $this->actingAs($this->admin)->post(
+            route('admin.prb.riwayat.store', $this->pasienPrb->id),
+            [
+                'tanggal_diambil' => '2026-11-30',
+                'tanggal_jatuh_tempo' => '2026-12-30',
+                'kode_diagnosa' => 'E11',
+                'diagnosa' => 'Diabetes Melitus',
+                'obat' => [
+                    ['nama' => 'Metformin 500mg', 'kategori' => 'prb', 'signa' => '2 x 1', 'jumlah_hari' => 30, 'jumlah_obat' => 60],
+                ],
+            ]
+        )->assertRedirect(route('admin.prb.show', $this->pasienPrb->id));
+
+        // Buat juga jadwal pending untuk diagnosa BERBEDA (I10) agar dipastikan tidak ikut terhapus
+        $otherPending = $this->pasienPrb->riwayatPengambilan()->create([
+            'tanggal_jatuh_tempo' => '2026-12-28',
+            'tanggal_diambil' => null,
+            'kode_diagnosa' => 'I10',
+            'diagnosa' => 'Hipertensi',
+            'sumber' => 'manual',
+        ]);
+
+        $takenE11 = $this->pasienPrb->riwayatPengambilan()
+            ->where('kode_diagnosa', 'E11')
+            ->whereNotNull('tanggal_diambil')
+            ->firstOrFail();
+
+        $pendingE11 = $this->pasienPrb->riwayatPengambilan()
+            ->where('kode_diagnosa', 'E11')
+            ->whereNull('tanggal_diambil')
+            ->firstOrFail();
+
+        // Hapus riwayat 30 Nov 2026 (E11) -> jadwal pending 30 Des 2026 (E11) harus ikut terhapus
+        $this->actingAs($this->admin)->delete(route('admin.prb.riwayat.destroy', $takenE11->id))
+            ->assertRedirect(route('admin.prb.show', $this->pasienPrb->id));
+
+        $this->assertDatabaseMissing('riwayat_pengambilan_obat_prbs', ['id' => $takenE11->id]);
+        $this->assertDatabaseMissing('riwayat_pengambilan_obat_prbs', ['id' => $pendingE11->id]);
+        $this->assertDatabaseHas('riwayat_pengambilan_obat_prbs', ['id' => $otherPending->id]);
+    }
+
+    public function test_updating_riwayat_also_updates_linked_next_pending_schedule(): void
+    {
+        $this->actingAs($this->admin)->post(
+            route('admin.prb.riwayat.store', $this->pasienPrb->id),
+            [
+                'tanggal_diambil' => '2027-01-05',
+                'tanggal_jatuh_tempo' => '2027-02-04',
+                'kode_diagnosa' => 'E11',
+                'diagnosa' => 'Diabetes Melitus',
+                'obat' => [
+                    ['nama' => 'Metformin 500mg', 'kategori' => 'prb', 'signa' => '2 x 1', 'jumlah_hari' => 30, 'jumlah_obat' => 60],
+                ],
+            ]
+        )->assertRedirect(route('admin.prb.show', $this->pasienPrb->id));
+
+        $taken = $this->pasienPrb->riwayatPengambilan()->whereNotNull('tanggal_diambil')->firstOrFail();
+        $pending = $this->pasienPrb->riwayatPengambilan()->whereNull('tanggal_diambil')->firstOrFail();
+
+        // Edit pengambilan 5 Jan -> 6 Jan dan jatuh tempo berikutnya 4 Feb -> 5 Feb
+        $this->actingAs($this->admin)->put(
+            route('admin.prb.riwayat.update', $taken->id),
+            [
+                'tanggal_diambil' => '2027-01-06',
+                'tanggal_jatuh_tempo' => '2027-02-05',
+                'kode_diagnosa' => 'E11',
+                'diagnosa' => 'Diabetes Melitus',
+                'obat' => [
+                    ['nama' => 'Metformin 500mg', 'kategori' => 'prb', 'signa' => '2 x 1', 'jumlah_hari' => 30, 'jumlah_obat' => 60],
+                ],
+            ]
+        )->assertRedirect(route('admin.prb.show', $this->pasienPrb->id));
+
+        $taken->refresh();
+        $pending->refresh();
+
+        $this->assertEquals('2027-01-06', $taken->tanggal_diambil?->toDateString());
+        $this->assertEquals('2027-01-06', $taken->tanggal_jatuh_tempo?->toDateString());
+        $this->assertEquals('2027-02-05', $pending->tanggal_jatuh_tempo?->toDateString());
+    }
 }

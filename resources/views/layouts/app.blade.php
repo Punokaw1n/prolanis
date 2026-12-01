@@ -403,6 +403,41 @@
 
     </div>
 
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.Alpine) {
+                return;
+            }
+
+            // Fallback jika CDN Alpine.js tidak bisa dimuat (misal jaringan offline/LAN)
+            document.querySelectorAll('#sidebar li[x-data]').forEach(function (item) {
+                var button = item.querySelector(':scope > button');
+                var panel = item.querySelector(':scope > div[x-show]');
+                if (!button || !panel) {
+                    return;
+                }
+
+                var arrowUp = button.querySelector('svg[x-show="open"]');
+                var arrowDown = button.querySelector('svg[x-show="!open"]');
+
+                button.addEventListener('click', function () {
+                    var isOpen = panel.style.display === 'block';
+                    panel.style.display = isOpen ? 'none' : 'block';
+                    button.classList.toggle('text-blue-700', !isOpen);
+                    button.classList.toggle('bg-blue-50', !isOpen);
+                    button.classList.toggle('text-gray-700', isOpen);
+                    button.classList.toggle('hover:bg-gray-100', isOpen);
+
+                    if (arrowUp) {
+                        arrowUp.style.display = isOpen ? 'none' : 'block';
+                    }
+                    if (arrowDown) {
+                        arrowDown.style.display = isOpen ? 'block' : 'none';
+                    }
+                });
+            });
+        });
+    </script>
     @stack('scripts')
 </body>
 </html>

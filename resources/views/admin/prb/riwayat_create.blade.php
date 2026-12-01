@@ -379,6 +379,24 @@ input.form-control {
                                 </div>
                             </div>
 
+                            <!-- Banner Info Izin Darurat / Validasi H-1 Jatuh Tempo -->
+                            <div id="early-pickup-alert" x-show="allowEarlyPickup" x-cloak class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-center gap-2.5">
+                                <svg class="size-4 text-amber-600 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" />
+                                </svg>
+                                <span><strong>Izin Darurat Aktif:</strong> Admin mengizinkan pencatatan pengambilan obat lebih awal (sebelum H-1 jatuh tempo) untuk pasien ini.</span>
+                            </div>
+
+                            <div id="early-pickup-block-alert" x-show="earlyPickupBlock || tanggalError" x-cloak class="px-3.5 py-3 rounded-xl bg-red-50 border border-red-300 text-red-800 text-xs flex items-start gap-2.5">
+                                <svg class="size-4 text-red-600 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" />
+                                </svg>
+                                <div>
+                                    <p class="font-bold">Belum Waktunya Pengambilan Obat (Minimal H-1 Jatuh Tempo)</p>
+                                    <p class="mt-0.5" x-text="tanggalError || (earlyPickupBlock ? ('Jadwal jatuh tempo diagnosa ini adalah ' + earlyPickupBlock.jatuh_tempo_label + '. Pengambilan obat baru dapat dicatat mulai H-1 (' + earlyPickupBlock.min_date_label + '). Jika kondisi darurat, hubungi Admin untuk mengaktifkan Izin Darurat pada halaman Detail Pasien.') : '')"></p>
+                                </div>
+                            </div>
+
                         </div>
                     </div>
 
@@ -718,8 +736,9 @@ input.form-control {
                         
                         <!-- 1. Tombol Simpan Resep (Primary Action) -->
                         <button type="submit" 
-                            :disabled="isSubmitting"
-                            class="group w-full py-2.5 px-4 inline-flex items-center justify-center gap-2 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white shadow-xs hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] transition-all duration-200 cursor-pointer">
+                            :disabled="isSubmitting || Boolean(earlyPickupBlock)"
+                            :title="earlyPickupBlock ? 'Belum memasuki H-1 jatuh tempo (mulai ' + earlyPickupBlock.min_date_label + ')' : ''"
+                            class="group w-full py-2.5 px-4 inline-flex items-center justify-center gap-2 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-emerald-600 disabled:hover:shadow-xs disabled:hover:translate-y-0 text-white shadow-xs hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] transition-all duration-200 cursor-pointer">
                             <span x-show="isSubmitting" class="animate-spin inline-block size-4 border-2 border-white border-t-transparent rounded-full"></span>
                             <svg x-show="!isSubmitting" class="size-4 group-hover:scale-110 transition-transform duration-200" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
@@ -1448,10 +1467,28 @@ function riwayatForm() {
         diagnosa: '',
         diagnosaError: @json($errors->first('diagnosa') ?: ''),
         obatError: @json($errors->first('obat') ?: ''),
+        tanggalError: @json($errors->first('tanggal_diambil') ?: ''),
+        pendingSchedules: @json($pendingSchedules ?? (object) []),
+        allowEarlyPickup: @json((bool) $prb->allow_early_pickup),
         pasienNoHp: @json(old('no_hp_pasien', trim((string) ($prb->pasien->no_hp ?? '')))),
         showModalNoHp: false,
         inputNoHp: @json(old('no_hp_pasien', '')),
         noHpError: @json($errors->first('no_hp_pasien') ?: ''),
+
+        get earlyPickupBlock() {
+            if (this.allowEarlyPickup || !this.tanggalDiambil) {
+                return null;
+            }
+            const key = ((this.kodeDiagnosa || '').trim() || (this.diagnosa || '').trim()).toUpperCase();
+            if (!key || !this.pendingSchedules || !this.pendingSchedules[key]) {
+                return null;
+            }
+            const schedule = this.pendingSchedules[key];
+            if (this.tanggalDiambil < schedule.min_date) {
+                return schedule;
+            }
+            return null;
+        },
 
         get isDiagnosaLainnya() {
             const diag = (this.diagnosa || '').trim().toUpperCase();
@@ -1504,6 +1541,16 @@ function riwayatForm() {
                 }
                 return false;
             }
+            if (this.earlyPickupBlock) {
+                event.preventDefault();
+                this.tanggalError = 'Belum memasuki H-1 jatuh tempo (' + this.earlyPickupBlock.jatuh_tempo_label + '). Pengambilan obat baru dapat dicatat mulai ' + this.earlyPickupBlock.min_date_label + '. Jika kondisi darurat, hubungi Admin untuk mengaktifkan Izin Darurat.';
+                const elAlert = document.getElementById('early-pickup-block-alert');
+                if (elAlert) {
+                    elAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                return false;
+            }
+            this.tanggalError = '';
             if (!this.obatList || this.obatList.length === 0) {
                 event.preventDefault();
                 this.obatError = 'Daftar obat masih kosong. Harap tambahkan minimal 1 obat sebelum menyimpan catatan resep.';

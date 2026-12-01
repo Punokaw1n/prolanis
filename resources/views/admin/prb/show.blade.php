@@ -88,7 +88,23 @@
             {{ $prb->status_keaktifan == 'aktif' ? 'Nonaktifkan Pasien' : 'Aktifkan Pasien' }}
         </button>
 
-        @if(auth()->user()?->isAdmin())
+        @if(auth()->user()?->isAdmin() && !auth()->user()?->isDokter())
+        <form action="{{ route('admin.prb.toggle-early-pickup', $prb->id) }}" method="POST" class="inline">
+            @csrf
+            @method('PUT')
+            @if($prb->allow_early_pickup)
+                <button type="submit" class="py-2.5 px-3.5 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-amber-400 bg-amber-500 text-white shadow-sm hover:bg-amber-600 transition-colors cursor-pointer" title="Nonaktifkan izin pengambilan obat lebih awal sebelum H-1">
+                    <svg class="flex-shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 1 1 9 0v3.75M3.75 21.75h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H3.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" /></svg>
+                    Nonaktifkan Izin Darurat
+                </button>
+            @else
+                <button type="submit" class="py-2.5 px-3.5 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-amber-300 bg-amber-50 text-amber-800 shadow-sm hover:bg-amber-100 transition-colors cursor-pointer" title="Buka izin sementara agar dokter bisa mencatat pengambilan obat sebelum H-1 jatuh tempo">
+                    <svg class="flex-shrink-0 size-4 text-amber-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" /></svg>
+                    Buka Izin Darurat
+                </button>
+            @endif
+        </form>
+
         <button type="button" @click="deletePasienModalOpen = true" class="py-2.5 px-3.5 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-red-200 bg-red-50 text-red-700 shadow-sm hover:bg-red-100 hover:border-red-300 transition-colors cursor-pointer" title="Hapus Data Pasien PRB">
             <svg class="flex-shrink-0 size-4 text-red-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
             Hapus Pasien
@@ -182,6 +198,17 @@
     </div>
     @endif
 </header>
+
+@if($prb->allow_early_pickup)
+<div class="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+        <svg class="size-5 text-amber-600 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" />
+        </svg>
+        <span><strong>Izin Darurat (Ambil Lebih Awal) Aktif:</strong> Dokter diperbolehkan mencatat pengambilan obat untuk pasien ini meskipun belum masuk H-1 jatuh tempo. Jangan lupa nonaktifkan kembali setelah selesai.</span>
+    </div>
+</div>
+@endif
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     

@@ -103,8 +103,11 @@ Route::middleware(['auth', 'role:admin,petugas'])->prefix('admin')->group(functi
             Route::post('/', [PasienPrbController::class, 'store'])->name('admin.prb.store');
             Route::get('/{id}', [PasienPrbController::class, 'show'])->name('admin.prb.show');
             Route::put('/{id}/toggle-status', [PasienPrbController::class, 'toggleStatus'])->name('admin.prb.toggle-status');
-            // Hapus Pasien PRB - Khusus Admin
-            Route::middleware('role:admin')->delete('/{id}', [PasienPrbController::class, 'destroy'])->name('admin.prb.destroy');
+            // Hapus Pasien PRB & Toggle Izin Darurat Ambil Awal - Khusus Admin
+            Route::middleware('role:admin')->group(function () {
+                Route::put('/{id}/toggle-early-pickup', [PasienPrbController::class, 'toggleEarlyPickup'])->name('admin.prb.toggle-early-pickup');
+                Route::delete('/{id}', [PasienPrbController::class, 'destroy'])->name('admin.prb.destroy');
+            });
             // Riwayat Pengambilan Obat (Catat, Edit, Hapus) - Khusus Dokter & Admin
             Route::middleware('role:dokter')->group(function () {
                 Route::get('/{id}/riwayat/create', [PasienPrbController::class, 'createRiwayat'])->name('admin.prb.riwayat.create');

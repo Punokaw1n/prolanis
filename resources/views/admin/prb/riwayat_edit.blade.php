@@ -10,7 +10,29 @@
 @endphp
 
 @push('styles')
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <style>
+/* Styling Flatpickr Input agar rapi dan teks tidak menimpa icon kalender */
+.fp-custom-alt-input,
+.flatpickr-input,
+.form-control.input,
+input[id*="fp_"] ~ input,
+input.form-control {
+    padding-left: 2.75rem !important; /* 44px agar teks tanggal tidak menimpa icon kalender */
+    background-color: #ffffff !important;
+    cursor: pointer;
+}
+.flatpickr-day.selected, .flatpickr-day.selected:hover {
+    background: #3b82f6 !important;
+    border-color: #3b82f6 !important;
+}
+.flatpickr-day.today {
+    border-color: #3b82f6 !important;
+}
+.flatpickr-calendar {
+    z-index: 99999 !important;
+}
+
 @media print {
     body, html {
         margin: 0 !important;
@@ -308,24 +330,60 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs">
                                     <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
-                                        <span>Tanggal Jatuh Tempo</span>
-                                        <span class="text-red-500">*</span>
+                                        <span>Tanggal Pelayanan / Diambil</span>
+                                        <button type="button" x-show="tanggalDiambil" x-cloak @click="clearTanggalDiambil()" class="text-[10px] font-semibold text-gray-400 hover:text-red-600 normal-case cursor-pointer">
+                                            Kosongkan
+                                        </button>
                                     </label>
-                                    <input type="date" name="tanggal_jatuh_tempo" x-model="tanggalJatuhTempo" @change="updateAllHari()" class="py-2.5 px-3 block w-full border border-gray-300 rounded-lg text-xs font-semibold text-gray-800 bg-white focus:border-blue-500 focus:ring-blue-500 shadow-2xs" required>
-                                    <p class="text-[11px] text-gray-500 mt-1.5">Jadwal pengambilan obat siklus ini.</p>
+                                    <div class="relative">
+                                        <input type="text" id="fp_tanggal_diambil"
+                                            style="padding-left: 2.75rem !important;"
+                                            class="fp-custom-alt-input py-2.5 pe-3 block w-full border border-gray-300 rounded-lg text-xs font-semibold text-gray-800 bg-white focus:border-blue-500 focus:ring-blue-500 shadow-2xs cursor-pointer"
+                                            placeholder="Pilih tanggal pelayanan..."
+                                            readonly>
+                                        <div style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; z-index: 10; display: flex; align-items: center;">
+                                            <svg class="size-4 text-gray-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
+                                                <line x1="16" x2="16" y1="2" y2="6"/>
+                                                <line x1="8" x2="8" y1="2" y2="6"/>
+                                                <line x1="3" x2="21" y1="10" y2="10"/>
+                                            </svg>
+                                        </div>
+                                        <input type="hidden" name="tanggal_diambil" x-model="tanggalDiambil" @change="updateAllHari()">
+                                    </div>
+                                    <p class="text-[11px] text-gray-500 mt-1.5">Tanggal pasien datang menerima obat (kosongkan jika belum diambil).</p>
                                 </div>
 
                                 <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs">
                                     <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
-                                        <span>Tanggal Pelayanan / Diambil</span>
+                                        <span>Jadwal Jatuh Tempo (Berikutnya)</span>
+                                        <span class="text-red-500">*</span>
                                     </label>
                                     <div class="flex items-center gap-2">
-                                        <input type="date" name="tanggal_diambil" x-model="tanggalDiambil" @change="updateAllHari()" class="py-2.5 px-3 block w-full border border-gray-300 rounded-lg text-xs font-semibold text-gray-800 bg-white focus:border-blue-500 focus:ring-blue-500 shadow-2xs">
-                                        <button type="button" @click="tanggalDiambil = new Date().toISOString().split('T')[0]; updateAllHari();" class="py-2.5 px-3.5 inline-flex items-center justify-center gap-1.5 text-xs font-bold rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 shrink-0 transition-colors shadow-2xs whitespace-nowrap" title="Set tanggal diambil ke hari ini">
-                                            <span>Hari Ini</span>
+                                        <div class="relative flex-1">
+                                            <input type="text" id="fp_tanggal_jatuh_tempo"
+                                                style="padding-left: 2.75rem !important;"
+                                                class="fp-custom-alt-input py-2.5 pe-3 block w-full border border-gray-300 rounded-lg text-xs font-semibold text-gray-800 bg-white focus:border-blue-500 focus:ring-blue-500 shadow-2xs cursor-pointer"
+                                                placeholder="Pilih tanggal jatuh tempo..."
+                                                readonly required>
+                                            <div style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; z-index: 10; display: flex; align-items: center;">
+                                                <svg class="size-4 text-gray-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
+                                                    <line x1="16" x2="16" y1="2" y2="6"/>
+                                                    <line x1="8" x2="8" y1="2" y2="6"/>
+                                                    <line x1="3" x2="21" y1="10" y2="10"/>
+                                                </svg>
+                                            </div>
+                                            <input type="hidden" name="tanggal_jatuh_tempo" x-model="tanggalJatuhTempo" @change="updateAllHari()">
+                                        </div>
+                                        <button type="button" @click="setSaranJatuhTempo()" class="py-2.5 px-3 inline-flex items-center justify-center gap-1 text-xs font-bold rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 shrink-0 transition-colors shadow-2xs cursor-pointer" title="Hitung otomatis +30 hari dari tanggal pelayanan">
+                                            <svg class="size-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                                            </svg>
+                                            <span>+30 Hari</span>
                                         </button>
                                     </div>
-                                    <p class="text-[11px] text-gray-500 mt-1.5">Kosongkan jika obat belum diambil oleh pasien.</p>
+                                    <p class="text-[11px] text-gray-500 mt-1.5">Siklus 30 hari untuk jadwal pengambilan obat.</p>
                                 </div>
                             </div>
 
@@ -1391,7 +1449,7 @@ function riwayatForm() {
     return {
         isSubmitting: false,
         tanggalDiambil: '{{ $riwayat->tanggal_diambil ? \Carbon\Carbon::parse($riwayat->tanggal_diambil)->toDateString() : '' }}',
-        tanggalJatuhTempo: '{{ \Carbon\Carbon::parse($riwayat->tanggal_jatuh_tempo)->toDateString() }}',
+        tanggalJatuhTempo: '{{ $initialJatuhTempo ?? ($riwayat->tanggal_jatuh_tempo ? \Carbon\Carbon::parse($riwayat->tanggal_jatuh_tempo)->toDateString() : '') }}',
         programPasien: @json($programPasien ?? []),
         presetDiagnosaPrb: @json($presetDiagnosaPrb ?? []),
         selectedProgramKey: '',
@@ -2022,9 +2080,138 @@ function riwayatForm() {
 
         kosongkanObat() {
             this.showConfirmKosongkan = true;
+        },
+
+        clearTanggalDiambil() {
+            this.tanggalDiambil = '';
+            const hiddenDiambil = document.querySelector('input[name="tanggal_diambil"]');
+            if (hiddenDiambil) {
+                hiddenDiambil.value = '';
+                hiddenDiambil.dispatchEvent(new Event('input'));
+                hiddenDiambil.dispatchEvent(new Event('change'));
+            }
+            const fpDiambilInstance = window.fpDiambil || document.querySelector('#fp_tanggal_diambil')?._flatpickr;
+            if (fpDiambilInstance) {
+                fpDiambilInstance.clear(false);
+            }
+            this.updateAllHari();
+        },
+
+        setSaranJatuhTempo() {
+            let tgl = this.tanggalDiambil;
+            const fpDiambilInstance = window.fpDiambil || document.querySelector('#fp_tanggal_diambil')?._flatpickr;
+            if (fpDiambilInstance && fpDiambilInstance.selectedDates.length > 0) {
+                tgl = fpDiambilInstance.formatDate(fpDiambilInstance.selectedDates[0], 'Y-m-d');
+            }
+
+            if (!tgl) {
+                const today = new Date();
+                tgl = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            }
+            this.tanggalDiambil = tgl;
+
+            const fpDiambil = window.fpDiambil || document.querySelector('#fp_tanggal_diambil')?._flatpickr;
+            if (fpDiambil && fpDiambil.selectedDates.length === 0) {
+                fpDiambil.setDate(tgl, false);
+            }
+
+            const parts = tgl.split('-');
+            const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+            d.setDate(d.getDate() + 30);
+
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            const hasil = `${y}-${m}-${day}`;
+
+            this.tanggalJatuhTempo = hasil;
+
+            const hiddenJatuhTempo = document.querySelector('input[name="tanggal_jatuh_tempo"]');
+            if (hiddenJatuhTempo) {
+                hiddenJatuhTempo.value = hasil;
+                hiddenJatuhTempo.dispatchEvent(new Event('input'));
+                hiddenJatuhTempo.dispatchEvent(new Event('change'));
+            }
+
+            const fpJatuhTempoInstance = window.fpJatuhTempo || document.querySelector('#fp_tanggal_jatuh_tempo')?._flatpickr;
+            if (fpJatuhTempoInstance) {
+                fpJatuhTempoInstance.setDate(hasil, false);
+            }
+
+            this.updateAllHari();
         }
     }
 }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const getAlpineData = () => document.querySelector('[x-data]')?._x_dataStack?.[0] ?? null;
+    const flatpickrInputClass = 'fp-custom-alt-input py-2.5 pe-3 block w-full border border-gray-300 rounded-lg text-xs font-semibold text-gray-800 bg-white focus:border-blue-500 focus:ring-blue-500 shadow-2xs cursor-pointer';
+
+    const fpDiambil = flatpickr('#fp_tanggal_diambil', {
+        locale: 'id',
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd F Y',
+        altInputClass: flatpickrInputClass,
+        defaultDate: @json($riwayat->tanggal_diambil ? $riwayat->tanggal_diambil->format('Y-m-d') : null),
+        appendTo: document.body,
+        onReady: function (selectedDates, dateStr, instance) {
+            if (instance.altInput) {
+                instance.altInput.style.paddingLeft = '2.75rem';
+            }
+        },
+        onChange: function (selectedDates, dateStr) {
+            const hiddenDiambil = document.querySelector('input[name="tanggal_diambil"]');
+            if (hiddenDiambil) {
+                hiddenDiambil.value = dateStr;
+                hiddenDiambil.dispatchEvent(new Event('input'));
+                hiddenDiambil.dispatchEvent(new Event('change'));
+            }
+            const alpine = getAlpineData();
+            if (alpine) {
+                alpine.tanggalDiambil = dateStr;
+                if (typeof alpine.updateAllHari === 'function') {
+                    alpine.updateAllHari();
+                }
+            }
+        },
+    });
+    window.fpDiambil = fpDiambil;
+
+    const fpJatuhTempo = flatpickr('#fp_tanggal_jatuh_tempo', {
+        locale: 'id',
+        dateFormat: 'Y-m-d',
+        altInput: true,
+        altFormat: 'd F Y',
+        altInputClass: flatpickrInputClass,
+        defaultDate: @json($initialJatuhTempo ?? ($riwayat->tanggal_jatuh_tempo ? $riwayat->tanggal_jatuh_tempo->format('Y-m-d') : null)),
+        appendTo: document.body,
+        onReady: function (selectedDates, dateStr, instance) {
+            if (instance.altInput) {
+                instance.altInput.style.paddingLeft = '2.75rem';
+            }
+        },
+        onChange: function (selectedDates, dateStr) {
+            const hiddenJatuhTempo = document.querySelector('input[name="tanggal_jatuh_tempo"]');
+            if (hiddenJatuhTempo) {
+                hiddenJatuhTempo.value = dateStr;
+                hiddenJatuhTempo.dispatchEvent(new Event('input'));
+                hiddenJatuhTempo.dispatchEvent(new Event('change'));
+            }
+            const alpine = getAlpineData();
+            if (alpine) {
+                alpine.tanggalJatuhTempo = dateStr;
+                if (typeof alpine.updateAllHari === 'function') {
+                    alpine.updateAllHari();
+                }
+            }
+        },
+    });
+    window.fpJatuhTempo = fpJatuhTempo;
+});
 </script>
 @endpush
 @endsection
