@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="color-scheme" content="light">
 
-    <title>{{ config('app.name', 'Prolanis') }}</title>
+    <title>PKM Kalijudan</title>
 
     <!-- Google Fonts Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,10 +23,33 @@
                 display: none !important;
             }
         }
+        #btn-desktop-sidebar-toggle {
+            display: none;
+        }
+        @media (min-width: 1024px) {
+            #btn-desktop-sidebar-toggle {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+            body.sidebar-collapsed #sidebar {
+                display: none !important;
+            }
+            body.sidebar-collapsed #main-area {
+                margin-left: 0 !important;
+            }
+        }
     </style>
     @stack('styles')
 </head>
 <body class="bg-gray-50 font-sans antialiased" x-data="{ sidebarOpen: false }">
+    <script>
+        try {
+            if (localStorage.getItem('pkm_sidebar_collapsed') === '1') {
+                document.body.classList.add('sidebar-collapsed');
+            }
+        } catch (e) {}
+    </script>
 
     <div class="h-screen overflow-hidden">
         
@@ -275,12 +298,16 @@
         <!-- ========== END SIDEBAR ========== -->
 
         <!-- ========== MAIN AREA ========== -->
-        <div class="h-full flex flex-col lg:ms-56">
+        <div id="main-area" class="h-full flex flex-col lg:ms-56">
             
-            <!-- Top Bar (mobile brand + hamburger, desktop: user info & logout) -->
+            <!-- Top Bar (mobile brand + hamburger, desktop: sidebar toggle + user info & logout) -->
             <header class="sticky top-0 z-40 flex items-center h-16 bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8">
                 <!-- Mobile toggle -->
-                <button type="button" class="lg:hidden p-2 -ms-2 rounded-lg text-gray-700 hover:bg-gray-100" @click="sidebarOpen = true">
+                <button id="btn-mobile-sidebar-toggle" type="button" class="lg:hidden p-2 -ms-2 rounded-lg text-gray-700 hover:bg-gray-100" @click="sidebarOpen = true" aria-label="Buka menu navigasi">
+                    <svg class="size-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="18" y2="18"/></svg>
+                </button>
+                <!-- Desktop Preline-style hamburger toggle -->
+                <button id="btn-desktop-sidebar-toggle" type="button" onclick="window.toggleDesktopSidebar && window.toggleDesktopSidebar()" class="p-2 -ms-2 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 shadow-2xs transition-colors cursor-pointer" title="Tutup / Buka Sidebar" aria-label="Tutup atau buka sidebar">
                     <svg class="size-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="18" y2="18"/></svg>
                 </button>
                 <div class="lg:hidden flex items-center gap-x-2 ms-2.5">
@@ -404,9 +431,37 @@
     </div>
 
     <script>
+        window.toggleDesktopSidebar = function () {
+            var isCollapsed = document.body.classList.toggle('sidebar-collapsed');
+            try {
+                localStorage.setItem('pkm_sidebar_collapsed', isCollapsed ? '1' : '0');
+            } catch (e) {}
+        };
+
         document.addEventListener('DOMContentLoaded', function () {
             if (window.Alpine) {
                 return;
+            }
+
+            // Fallback mobile drawer jika CDN Alpine.js tidak bisa dimuat
+            var mobileBtn = document.getElementById('btn-mobile-sidebar-toggle');
+            var sidebarEl = document.getElementById('sidebar');
+            var backdropEl = document.querySelector('[x-show="sidebarOpen"]');
+            if (mobileBtn && sidebarEl) {
+                mobileBtn.addEventListener('click', function () {
+                    sidebarEl.classList.remove('hidden');
+                    sidebarEl.classList.add('flex');
+                    if (backdropEl) {
+                        backdropEl.style.display = 'block';
+                    }
+                });
+            }
+            if (backdropEl && sidebarEl) {
+                backdropEl.addEventListener('click', function () {
+                    sidebarEl.classList.add('hidden');
+                    sidebarEl.classList.remove('flex');
+                    backdropEl.style.display = 'none';
+                });
             }
 
             // Fallback jika CDN Alpine.js tidak bisa dimuat (misal jaringan offline/LAN)
