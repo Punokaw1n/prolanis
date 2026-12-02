@@ -715,4 +715,64 @@ class PrbSignaTest extends TestCase
         $this->assertEquals('2027-01-06', $taken->tanggal_jatuh_tempo?->toDateString());
         $this->assertEquals('2027-02-05', $pending->tanggal_jatuh_tempo?->toDateString());
     }
+
+    public function test_admin_can_select_dokter_when_storing_and_updating_riwayat(): void
+    {
+        $pureAdmin = Pengguna::create([
+            'nama' => 'Admin Pencatat',
+            'email' => 'admin_pencatat@prolanis.test',
+            'password' => Hash::make('password123'),
+            'peran' => 'admin',
+            'jabatan' => 'Admin',
+            'is_active' => true,
+        ]);
+
+        $dokterKedua = Pengguna::create([
+            'nama' => 'dr. Diah Miryati',
+            'email' => 'diah@prolanis.test',
+            'password' => Hash::make('password123'),
+            'peran' => 'admin',
+            'jabatan' => 'Dokter Umum',
+            'is_active' => true,
+        ]);
+
+        $resCreate = $this->actingAs($pureAdmin)->get(route('admin.prb.riwayat.create', $this->pasienPrb->id));
+        $resCreate->assertOk();
+        $resCreate->assertSee('Dokter Pemeriksa / Pencatat Resep');
+        $resCreate->assertSee('dr. Diah Miryati');
+
+        $this->actingAs($pureAdmin)->post(
+            route('admin.prb.riwayat.store', $this->pasienPrb->id),
+            [
+                'tanggal_diambil' => '2026-12-02',
+                'tanggal_jatuh_tempo' => '2027-01-01',
+                'kode_diagnosa' => 'I10',
+                'diagnosa' => 'Hipertensi',
+                'dokter_id' => $dokterKedua->id,
+                'obat' => [
+                    ['nama' => 'Amlodipine 10mg', 'kategori' => 'prb', 'signa' => '1 x 1', 'jumlah_hari' => 30, 'jumlah_obat' => 30],
+                ],
+            ]
+        )->assertRedirect(route('admin.prb.show', $this->pasienPrb->id));
+
+        $riwayat = $this->pasienPrb->riwayatPengambilan()->whereNotNull('tanggal_diambil')->firstOrFail();
+        $this->assertEquals($dokterKedua->id, $riwayat->dicatat_oleh);
+
+        // Update dengan dokter lain ($this->admin = 'Dokter Penguji')
+        $this->actingAs($pureAdmin)->put(
+            route('admin.prb.riwayat.update', $riwayat->id),
+            [
+                'tanggal_diambil' => '2026-12-02',
+                'tanggal_jatuh_tempo' => '2027-01-01',
+                'kode_diagnosa' => 'I10',
+                'diagnosa' => 'Hipertensi',
+                'dokter_id' => $this->admin->id,
+                'obat' => [
+                    ['nama' => 'Amlodipine 10mg', 'kategori' => 'prb', 'signa' => '1 x 1', 'jumlah_hari' => 30, 'jumlah_obat' => 30],
+                ],
+            ]
+        )->assertRedirect(route('admin.prb.show', $this->pasienPrb->id));
+
+        $this->assertEquals($this->admin->id, $riwayat->fresh()->dicatat_oleh);
+    }
 }

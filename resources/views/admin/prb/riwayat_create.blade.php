@@ -323,6 +323,32 @@ input.form-control {
                             </div>
 
                             <!-- 2. Pengaturan Tanggal Pelayanan & Jadwal Jatuh Tempo (Layout 2 Kolom Luas & Seimbang) -->
+                            @if($isAdmin)
+                            <div class="bg-white border border-blue-200 rounded-xl p-3.5 shadow-2xs">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div>
+                                        <label for="select_dokter_pemeriksa" class="block text-xs font-bold text-gray-800 uppercase tracking-wider">
+                                            Dokter Pemeriksa / Pencatat Resep
+                                        </label>
+                                        <p class="text-[11px] text-gray-500 mt-0.5">Khusus Admin: pilih dokter pemeriksa tanpa perlu login ke akun dokter.</p>
+                                    </div>
+                                    <div class="w-full sm:w-80">
+                                        <select id="select_dokter_pemeriksa"
+                                            x-model="selectedDokterId"
+                                            @change="pilihDokterPemeriksa($event.target.value)"
+                                            class="py-2 px-3 block w-full border border-gray-300 rounded-lg text-xs font-semibold text-gray-800 bg-white focus:border-blue-500 focus:ring-blue-500 shadow-2xs cursor-pointer">
+                                            <option value="{{ $defaultDokterId }}">-- Dicatat sebagai {{ $currentUser?->nama ?? 'Admin' }} --</option>
+                                            @foreach($daftarDokterPemeriksa ?? [] as $doc)
+                                                <option value="{{ $doc['id'] }}">
+                                                    {{ $doc['nama'] }} ({{ $doc['sip'] }})
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            @endif
+
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs">
                                     <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
@@ -1713,7 +1739,12 @@ function riwayatForm() {
         },
 
         pilihDokterPemeriksa(docId) {
-            if (!docId) return;
+            if (!docId || String(docId) === String(@json($defaultDokterId))) {
+                this.selectedDokterId = @json($defaultDokterId);
+                this.cetakDokter = @json($defaultDokterNama);
+                this.cetakSip = @json($defaultDokterSip);
+                if (!docId) return;
+            }
             const doctors = @json($daftarDokterPemeriksa ?? []);
             const doc = doctors.find(d => String(d.id) === String(docId));
             if (doc) {
