@@ -35,6 +35,18 @@
                 <span>Backup Excel</span>
             </button>
 
+            @if(auth()->user()?->isAdmin() && !auth()->user()?->isDokter())
+            <!-- Tombol Backup Database (.sql) -->
+            <a href="{{ route('admin.database.backup') }}"
+                class="py-2.5 px-4 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 hover:border-blue-300 shadow-sm transition-colors"
+                title="Unduh backup penuh database (.sql)">
+                <svg class="size-4 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 10l5 5m0 0 5-5m-5 5V3" />
+                </svg>
+                <span>Backup Database (.sql)</span>
+            </a>
+            @endif
+
             @if(auth()->user()?->isAdmin())
             <!-- Tombol Bersihkan Log Lama -->
             <button type="button" 

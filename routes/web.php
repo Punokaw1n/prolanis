@@ -17,6 +17,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('guest');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
 use App\Http\Controllers\ConsentPubController;
+use App\Http\Controllers\DatabaseBackupController;
 use App\Http\Controllers\EvaluasiKehadiranController;
 use App\Http\Controllers\FarmasiPrbController;
 use App\Http\Controllers\ImportController;
@@ -190,6 +191,9 @@ Route::middleware(['auth', 'role:admin,petugas'])->prefix('admin')->group(functi
         Route::delete('/pasien-srk/{id}', [PasienSrkController::class, 'destroy'])->name('admin.srk.destroy');
         Route::get('/log-aktivitas/export', [LogAktivitasController::class, 'export'])->name('admin.log.export');
         Route::post('/log-aktivitas/prune', [LogAktivitasController::class, 'prune'])->name('admin.log.prune');
+
+        // Backup Database (.sql) - Khusus Admin
+        Route::get('/backup-database', [DatabaseBackupController::class, 'download'])->name('admin.database.backup');
     });
 });
 
