@@ -42,12 +42,53 @@ use Carbon\Carbon;
 // Admin & Petugas Routes
 Route::middleware(['auth', 'role:admin,petugas'])->prefix('admin')->group(function () {
     Route::get('/dashboard', function () {
+        $today = Carbon::today();
+        $startDate = $today->copy()->subDays(13);
+
         $totalPasien = Pasien::count();
         $totalPasienPrb = PasienPrb::count();
-        $resepPrbBelum = RiwayatPengambilanObatPrb::where('status_farmasi', 'belum')->count();
+        $totalPasienPrbAktif = PasienPrb::where('status_keaktifan', 'aktif')->count();
+        $resepPrbBelum = RiwayatPengambilanObatPrb::where('status_farmasi', 'belum')
+            ->whereHas('obatPrb')
+            ->count();
         $totalJadwal = JadwalLayanan::count();
 
-        $upcomingJadwal = JadwalLayanan::where('tanggal', '>=', Carbon::today())
+        // Hitung jumlah pasien berobat / mengambil obat PRB per hari (14 hari terakhir)
+        $berobatRows = RiwayatPengambilanObatPrb::query()
+            ->whereNotNull('tanggal_diambil')
+            ->whereDate('tanggal_diambil', '>=', $startDate->toDateString())
+            ->whereDate('tanggal_diambil', '<=', $today->toDateString())
+            ->get(['pasien_prb_id', 'tanggal_diambil'])
+            ->groupBy(fn ($r) => Carbon::parse($r->tanggal_diambil)->toDateString())
+            ->map(fn ($items) => $items->pluck('pasien_prb_id')->unique()->count());
+
+        // Hitung jumlah pasien PRB baru ditambahkan per hari (14 hari terakhir)
+        $pasienBaruRows = PasienPrb::query()
+            ->whereDate('tanggal_terdaftar', '>=', $startDate->toDateString())
+            ->whereDate('tanggal_terdaftar', '<=', $today->toDateString())
+            ->get(['id', 'tanggal_terdaftar'])
+            ->groupBy(fn ($p) => Carbon::parse($p->tanggal_terdaftar)->toDateString())
+            ->map(fn ($items) => $items->count());
+
+        $chartLabels = [];
+        $chartBerobatData = [];
+        $chartPasienBaruData = [];
+
+        for ($i = 13; $i >= 0; $i--) {
+            $date = $today->copy()->subDays($i);
+            $dateKey = $date->toDateString();
+            $chartLabels[] = $i === 0 ? 'Hari Ini ('.$date->translatedFormat('d M').')' : $date->translatedFormat('d M');
+            $chartBerobatData[] = (int) ($berobatRows[$dateKey] ?? 0);
+            $chartPasienBaruData[] = (int) ($pasienBaruRows[$dateKey] ?? 0);
+        }
+
+        $berobatHariIni = (int) ($berobatRows[$today->toDateString()] ?? 0);
+        $pasienPrbBaruHariIni = (int) ($pasienBaruRows[$today->toDateString()] ?? 0);
+        $pasienPrbBaruBulanIni = PasienPrb::whereYear('tanggal_terdaftar', $today->year)
+            ->whereMonth('tanggal_terdaftar', $today->month)
+            ->count();
+
+        $upcomingJadwal = JadwalLayanan::where('tanggal', '>=', $today)
             ->orderBy('tanggal', 'asc')
             ->take(4)
             ->get();
@@ -58,8 +99,19 @@ Route::middleware(['auth', 'role:admin,petugas'])->prefix('admin')->group(functi
             ->get();
 
         return view('admin.dashboard', compact(
-            'totalPasien', 'totalPasienPrb', 'resepPrbBelum', 'totalJadwal',
-            'upcomingJadwal', 'recentLogs'
+            'totalPasien',
+            'totalPasienPrb',
+            'totalPasienPrbAktif',
+            'resepPrbBelum',
+            'totalJadwal',
+            'upcomingJadwal',
+            'recentLogs',
+            'chartLabels',
+            'chartBerobatData',
+            'chartPasienBaruData',
+            'berobatHariIni',
+            'pasienPrbBaruHariIni',
+            'pasienPrbBaruBulanIni'
         ));
     })->name('admin.dashboard');
 
