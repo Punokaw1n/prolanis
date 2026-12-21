@@ -413,6 +413,7 @@ input.form-control {
                                 <span><strong>Izin Darurat Aktif:</strong> Admin mengizinkan pencatatan pengambilan obat lebih awal (sebelum H-1 jatuh tempo) untuk pasien ini.</span>
                             </div>
 
+                            {{-- [NONAKTIF SEMENTARA - LIBUR BERSAMA] Banner Validasi H-1 Jatuh Tempo
                             <div id="early-pickup-block-alert" x-show="earlyPickupBlock || tanggalError" x-cloak class="px-3.5 py-3 rounded-xl bg-red-50 border border-red-300 text-red-800 text-xs flex items-start gap-2.5">
                                 <svg class="size-4 text-red-600 shrink-0 mt-0.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                     <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" />
@@ -422,6 +423,7 @@ input.form-control {
                                     <p class="mt-0.5" x-text="tanggalError || (earlyPickupBlock ? ('Jadwal jatuh tempo diagnosa ini adalah ' + earlyPickupBlock.jatuh_tempo_label + '. Pengambilan obat baru dapat dicatat mulai H-1 (' + earlyPickupBlock.min_date_label + '). Jika kondisi darurat, hubungi Admin untuk mengaktifkan Izin Darurat pada halaman Detail Pasien.') : '')"></p>
                                 </div>
                             </div>
+                            --}}
 
                         </div>
                     </div>
@@ -761,9 +763,9 @@ input.form-control {
                     <div class="p-4 space-y-2.5">
                         
                         <!-- 1. Tombol Simpan Resep (Primary Action) -->
+                        {{-- [NONAKTIF SEMENTARA - LIBUR BERSAMA] :disabled="isSubmitting || Boolean(earlyPickupBlock)" --}}
                         <button type="submit" 
-                            :disabled="isSubmitting || Boolean(earlyPickupBlock)"
-                            :title="earlyPickupBlock ? 'Belum memasuki H-1 jatuh tempo (mulai ' + earlyPickupBlock.min_date_label + ')' : ''"
+                            :disabled="isSubmitting"
                             class="group w-full py-2.5 px-4 inline-flex items-center justify-center gap-2 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-emerald-600 disabled:hover:shadow-xs disabled:hover:translate-y-0 text-white shadow-xs hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] transition-all duration-200 cursor-pointer">
                             <span x-show="isSubmitting" class="animate-spin inline-block size-4 border-2 border-white border-t-transparent rounded-full"></span>
                             <svg x-show="!isSubmitting" class="size-4 group-hover:scale-110 transition-transform duration-200" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1502,18 +1504,20 @@ function riwayatForm() {
         noHpError: @json($errors->first('no_hp_pasien') ?: ''),
 
         get earlyPickupBlock() {
-            if (this.allowEarlyPickup || !this.tanggalDiambil) {
-                return null;
-            }
-            const key = ((this.kodeDiagnosa || '').trim() || (this.diagnosa || '').trim()).toUpperCase();
-            if (!key || !this.pendingSchedules || !this.pendingSchedules[key]) {
-                return null;
-            }
-            const schedule = this.pendingSchedules[key];
-            if (this.tanggalDiambil < schedule.min_date) {
-                return schedule;
-            }
+            // [NONAKTIF SEMENTARA - LIBUR BERSAMA] Validasi minimal H-1 jatuh tempo
             return null;
+            // if (this.allowEarlyPickup || !this.tanggalDiambil) {
+            //     return null;
+            // }
+            // const key = ((this.kodeDiagnosa || '').trim() || (this.diagnosa || '').trim()).toUpperCase();
+            // if (!key || !this.pendingSchedules || !this.pendingSchedules[key]) {
+            //     return null;
+            // }
+            // const schedule = this.pendingSchedules[key];
+            // if (this.tanggalDiambil < schedule.min_date) {
+            //     return schedule;
+            // }
+            // return null;
         },
 
         get isDiagnosaLainnya() {
@@ -1567,15 +1571,16 @@ function riwayatForm() {
                 }
                 return false;
             }
-            if (this.earlyPickupBlock) {
-                event.preventDefault();
-                this.tanggalError = 'Belum memasuki H-1 jatuh tempo (' + this.earlyPickupBlock.jatuh_tempo_label + '). Pengambilan obat baru dapat dicatat mulai ' + this.earlyPickupBlock.min_date_label + '. Jika kondisi darurat, hubungi Admin untuk mengaktifkan Izin Darurat.';
-                const elAlert = document.getElementById('early-pickup-block-alert');
-                if (elAlert) {
-                    elAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-                return false;
-            }
+            // [NONAKTIF SEMENTARA - LIBUR BERSAMA] Validasi minimal H-1 jatuh tempo
+            // if (this.earlyPickupBlock) {
+            //     event.preventDefault();
+            //     this.tanggalError = 'Belum memasuki H-1 jatuh tempo (' + this.earlyPickupBlock.jatuh_tempo_label + '). Pengambilan obat baru dapat dicatat mulai ' + this.earlyPickupBlock.min_date_label + '. Jika kondisi darurat, hubungi Admin untuk mengaktifkan Izin Darurat.';
+            //     const elAlert = document.getElementById('early-pickup-block-alert');
+            //     if (elAlert) {
+            //         elAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            //     }
+            //     return false;
+            // }
             this.tanggalError = '';
             if (!this.obatList || this.obatList.length === 0) {
                 event.preventDefault();

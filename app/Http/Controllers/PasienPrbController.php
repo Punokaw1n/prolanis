@@ -449,20 +449,21 @@ class PasienPrbController extends Controller
             return $noHpError;
         }
 
-        $pendingRiwayatAwal = $this->findPendingRiwayatForDiagnosa($prb, $effectiveKodeDiagnosa, $effectiveDiagnosa);
-        if (! $prb->allow_early_pickup && $pendingRiwayatAwal && $pendingRiwayatAwal->tanggal_jatuh_tempo) {
-            $tanggalDiambilCarbon = Carbon::parse($request->tanggal_diambil)->startOfDay();
-            $jatuhTempoCarbon = Carbon::parse($pendingRiwayatAwal->tanggal_jatuh_tempo)->startOfDay();
-            $minimalTanggalCarbon = $jatuhTempoCarbon->copy()->subDay();
-
-            if ($tanggalDiambilCarbon->lt($minimalTanggalCarbon)) {
-                return back()
-                    ->withErrors([
-                        'tanggal_diambil' => "Belum memasuki H-1 jatuh tempo ({$jatuhTempoCarbon->translatedFormat('d M Y')}) untuk diagnosa {$effectiveDiagnosa}. Pengambilan obat baru dapat dicatat mulai {$minimalTanggalCarbon->translatedFormat('d M Y')}. Jika kondisi darurat, hubungi Admin untuk mengaktifkan Izin Ambil Lebih Awal.",
-                    ])
-                    ->withInput();
-            }
-        }
+        // [NONAKTIF SEMENTARA - LIBUR BERSAMA] Validasi minimal H-1 jatuh tempo
+        // $pendingRiwayatAwal = $this->findPendingRiwayatForDiagnosa($prb, $effectiveKodeDiagnosa, $effectiveDiagnosa);
+        // if (! $prb->allow_early_pickup && $pendingRiwayatAwal && $pendingRiwayatAwal->tanggal_jatuh_tempo) {
+        //     $tanggalDiambilCarbon = Carbon::parse($request->tanggal_diambil)->startOfDay();
+        //     $jatuhTempoCarbon = Carbon::parse($pendingRiwayatAwal->tanggal_jatuh_tempo)->startOfDay();
+        //     $minimalTanggalCarbon = $jatuhTempoCarbon->copy()->subDay();
+        //
+        //     if ($tanggalDiambilCarbon->lt($minimalTanggalCarbon)) {
+        //         return back()
+        //             ->withErrors([
+        //                 'tanggal_diambil' => "Belum memasuki H-1 jatuh tempo ({$jatuhTempoCarbon->translatedFormat('d M Y')}) untuk diagnosa {$effectiveDiagnosa}. Pengambilan obat baru dapat dicatat mulai {$minimalTanggalCarbon->translatedFormat('d M Y')}. Jika kondisi darurat, hubungi Admin untuk mengaktifkan Izin Ambil Lebih Awal.",
+        //             ])
+        //             ->withInput();
+        //     }
+        // }
 
         return \DB::transaction(function () use ($prb, $request, $id, $effectiveDiagnosa) {
             // Proteksi race condition / double-click:
