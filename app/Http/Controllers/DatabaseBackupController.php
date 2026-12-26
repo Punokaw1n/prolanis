@@ -28,7 +28,7 @@ class DatabaseBackupController extends Controller
             $driver = $connection->getDriverName();
             $pdo = $connection->getPdo();
 
-            echo "-- Backup Database Aplikasi PKM Kalijudan\n";
+            echo "-- Backup Database Aplikasi SERABI (Sistem Informasi Pasien Rujuk Balik)\n";
             echo '-- Waktu: '.now()->format('Y-m-d H:i:s')."\n";
             echo "-- Driver: {$driver}\n\n";
 

@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="color-scheme" content="light">
 
-    <title>PKM Kalijudan</title>
+    <title>SERABI - Sistem Informasi Pasien Rujuk Balik</title>
 
     <!-- Google Fonts Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -59,9 +59,12 @@
         <!-- ========== SIDEBAR ========== -->
         <aside id="sidebar" :class="sidebarOpen ? 'flex' : 'hidden'" class="lg:flex flex-col fixed inset-y-0 start-0 z-50 w-56 bg-white border-e border-gray-200 h-full">
             <!-- Logo -->
-            <div class="flex items-center gap-x-3 px-5 h-16 border-b border-gray-200">
-                <img src="{{ asset('icon.ico') }}" onerror="this.onerror=null; this.src='{{ asset('icon.png') }}'" alt="Logo PKM Kalijudan" class="w-8 h-8 rounded-lg object-contain shrink-0 shadow-2xs">
-                <span class="text-base font-bold text-gray-800 tracking-tight leading-tight">PKM Kalijudan</span>
+            <div class="flex items-center gap-x-2.5 px-4 h-16 border-b border-gray-200">
+                <img src="{{ asset('icon.ico') }}" onerror="this.onerror=null; this.src='{{ asset('icon.png') }}'" alt="Logo SERABI" class="w-8 h-8 rounded-lg object-contain shrink-0 shadow-2xs">
+                <div class="min-w-0 leading-tight">
+                    <span class="block text-base font-bold text-gray-800 tracking-tight">SERABI</span>
+                    <span class="block text-[9.5px] font-medium text-gray-500 leading-tight">Sistem Informasi Pasien Rujuk Balik</span>
+                </div>
             </div>
 
             <!-- Navigation -->
@@ -206,6 +209,7 @@
                                     </a>
                                 </li>
                                 @endif
+                                @if($user?->peran === 'admin' && ! $user?->isDokter())
                                 <li>
                                     <a href="{{ route('admin.import.prb') }}" class="flex items-center gap-x-3 py-2 px-2.5 text-sm rounded-lg {{ request()->routeIs('admin.import.prb') ? 'text-blue-600 font-medium' : 'text-gray-700 hover:text-blue-600 hover:bg-gray-50' }}">
                                         <svg class="flex-shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
@@ -224,6 +228,7 @@
                                         Import Obat Umum (SIMBOK)
                                     </a>
                                 </li>
+                                @endif
                             </ul>
                         </div>
                     </li>
@@ -310,9 +315,12 @@
                 <button id="btn-desktop-sidebar-toggle" type="button" onclick="window.toggleDesktopSidebar && window.toggleDesktopSidebar()" class="p-2 -ms-2 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 shadow-2xs transition-colors cursor-pointer" title="Tutup / Buka Sidebar" aria-label="Tutup atau buka sidebar">
                     <svg class="size-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="18" y2="18"/></svg>
                 </button>
-                <div class="lg:hidden flex items-center gap-x-2 ms-2.5">
-                    <img src="{{ asset('icon.ico') }}" onerror="this.onerror=null; this.src='{{ asset('icon.png') }}'" alt="Logo PKM Kalijudan" class="w-7 h-7 rounded-md object-contain shrink-0 shadow-2xs">
-                    <span class="text-base font-bold text-gray-800 tracking-tight">PKM Kalijudan</span>
+                <div class="lg:hidden flex items-center gap-x-2 ms-2.5 min-w-0">
+                    <img src="{{ asset('icon.ico') }}" onerror="this.onerror=null; this.src='{{ asset('icon.png') }}'" alt="Logo SERABI" class="w-7 h-7 rounded-md object-contain shrink-0 shadow-2xs">
+                    <div class="min-w-0 leading-tight">
+                        <span class="block text-sm font-bold text-gray-800 tracking-tight">SERABI</span>
+                        <span class="hidden sm:block text-[9.5px] font-medium text-gray-500 truncate">Sistem Informasi Pasien Rujuk Balik</span>
+                    </div>
                 </div>
 
                 <div class="flex-1"></div>

@@ -85,7 +85,8 @@
             font-size: 11pt;
         }
         .dokter-sip {
-            font-size: 9pt;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 8.5pt;
             color: #222222;
             margin-top: 1px;
         }

@@ -234,11 +234,10 @@ class AuthTest extends TestCase
         $response->assertSee(route('admin.prb.index'));
         $response->assertSee(route('admin.prb.laporan.index'));
         $response->assertSee(route('admin.prb.pengingat'));
-        $response->assertSee(route('admin.import.prb'));
-        $response->assertSee(route('admin.import.obat-prb'));
-        $response->assertSee(route('admin.import.obat-umum'));
-
         // Dokter Ageng TIDAK melihat menu admin murni maupun farmasi
+        $response->assertDontSee(route('admin.import.prb'));
+        $response->assertDontSee(route('admin.import.obat-prb'));
+        $response->assertDontSee(route('admin.import.obat-umum'));
         $response->assertDontSee(route('admin.petugas.index'));
         $response->assertDontSee(route('admin.jadwal.index'));
         $response->assertDontSee(route('admin.prb.farmasi.index'));
@@ -308,7 +307,11 @@ class AuthTest extends TestCase
         $response->assertSee(route('admin.prb.index'));
         $response->assertSee(route('admin.prb.laporan.index'));
         $response->assertSee(route('admin.prb.pengingat'));
-        $response->assertSee(route('admin.import.prb'));
+
+        // Menu import PRB & master obat hanya tampil untuk admin murni
+        $response->assertDontSee(route('admin.import.prb'));
+        $response->assertDontSee(route('admin.import.obat-prb'));
+        $response->assertDontSee(route('admin.import.obat-umum'));
 
         // But dokter DOES NOT see Farmasi PRB
         $response->assertDontSee(route('admin.prb.farmasi.index'));
@@ -339,7 +342,9 @@ class AuthTest extends TestCase
         $responseApoteker->assertSee(route('admin.prb.laporan.index'));
         $responseApoteker->assertSee(route('admin.prb.farmasi.index'));
         $responseApoteker->assertSee(route('admin.prb.pengingat'));
-        $responseApoteker->assertSee(route('admin.import.prb'));
+        $responseApoteker->assertDontSee(route('admin.import.prb'));
+        $responseApoteker->assertDontSee(route('admin.import.obat-prb'));
+        $responseApoteker->assertDontSee(route('admin.import.obat-umum'));
 
         // Direct access: can access PRB, Farmasi PRB, and Pengingat WA
         $this->actingAs($apoteker)->get('/admin/prb')->assertOk();

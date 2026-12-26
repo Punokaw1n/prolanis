@@ -3,6 +3,7 @@
 @php
     $currentUser = auth()->user();
     $isAdmin = $currentUser?->isAdmin() ?? false;
+    $isDokterCetak = $currentUser?->isDokter() ?? false;
     $rawNamaUser = trim($currentUser?->nama ?? '');
 
     $defaultDokterNama = $currentUser?->nama_gelar ?? $currentUser?->name ?? 'Dokter Pemeriksa';
@@ -507,9 +508,6 @@
                                     <div class="font-bold text-gray-900 truncate">
                                         @if($r->pencatat)
                                             <span class="text-rose-700">{{ $r->pencatat->nama_gelar }}</span>
-                                            @if($r->pencatat->nip)
-                                                <span class="text-[10px] text-gray-400 font-normal">({{ $r->pencatat->nip }})</span>
-                                            @endif
                                         @else
                                             <span class="text-gray-400 italic">Belum tercatat</span>
                                         @endif
@@ -659,6 +657,7 @@
             <!-- Pengaturan Pilihan Cetak (5 Kolom) -->
             <div class="md:col-span-5 space-y-4">
                 
+                @if(! $isDokterCetak)
                 <!-- 1. Pilihan Kategori Obat -->
                 <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-2xs">
                     <label class="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-2">
@@ -696,6 +695,7 @@
                         </label>
                     </div>
                 </div>
+                @endif
 
                 <!-- 2. Data Dokter & SIP -->
                 <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-2xs space-y-3">
@@ -776,7 +776,7 @@
                     <div class="flex justify-between items-start text-[11px] font-serif mb-3">
                         <div>
                             <p class="font-bold text-xs" x-text="cetakDokter || 'Dokter Pemeriksa'"></p>
-                            <p class="text-[10px] text-gray-700" x-text="cetakSip || 'SIP.'"></p>
+                            <p class="font-sans text-[10px] text-gray-700" style="font-variant-numeric: lining-nums;" x-text="cetakSip || 'SIP.'"></p>
                         </div>
                         <div class="text-right">
                             <p><span x-text="cetakKota || 'Surabaya'"></span>, <span x-text="cetakTanggal"></span></p>
@@ -919,7 +919,7 @@
     <div style="display: flex; justify-content: space-between; align-items: flex-start; font-size: 11.5px; font-family: 'Times New Roman', Times, serif; margin-bottom: 12px;">
         <div>
             <p style="font-weight: bold; font-size: 12.5px; margin: 0;" x-text="cetakDokter || 'Dokter Pemeriksa'"></p>
-            <p style="font-size: 10.5px; margin: 2px 0 0 0;" x-text="cetakSip || 'SIP.'"></p>
+            <p style="font-family: Arial, Helvetica, sans-serif; font-size: 10px; margin: 2px 0 0 0;" x-text="cetakSip || 'SIP.'"></p>
         </div>
         <div style="text-align: right;">
             <p style="margin: 0;"><span x-text="cetakKota || 'Surabaya'"></span>, <span x-text="cetakTanggal"></span></p>
@@ -1006,7 +1006,7 @@
 function showPrbPage() {
     return {
         showModalCetak: false,
-        cetakFilter: 'all', // 'all', 'prb', 'non_prb'
+        cetakFilter: @json($isDokterCetak ? 'prb' : 'all'), // 'all', 'prb', 'non_prb'
         cetakDokter: @json($defaultDokterNama),
         cetakSip: @json($defaultDokterSip),
         cetakKota: 'Surabaya',
@@ -1042,7 +1042,7 @@ function showPrbPage() {
             this.cetakDokter = payload.dokter || @json($defaultDokterNama);
             this.cetakSip = payload.sip || @json($defaultDokterSip);
             this.catatanKhusus = payload.catatan || '';
-            this.cetakFilter = 'all';
+            this.cetakFilter = @json($isDokterCetak ? 'prb' : 'all');
             this.showModalCetak = true;
         },
 

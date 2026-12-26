@@ -333,8 +333,24 @@ class PasienPrbController extends Controller
             'riwayatPengambilan.petugasFarmasi',
         ])->findOrFail($id);
 
-        // Sorting history desc
-        $riwayat = $prb->riwayatPengambilan->sortByDesc('tanggal_jatuh_tempo');
+        // Urutkan berdasarkan tanggal_jatuh_tempo terbaru; bila tanggal sama, jadwal pending (Jatuh Tempo Selanjutnya) tampil di atas
+        $riwayat = $prb->riwayatPengambilan->sort(function ($a, $b): int {
+            $dateA = $a->tanggal_jatuh_tempo?->toDateString() ?? '';
+            $dateB = $b->tanggal_jatuh_tempo?->toDateString() ?? '';
+
+            if ($dateA !== $dateB) {
+                return $dateB <=> $dateA;
+            }
+
+            $pendingA = $a->tanggal_diambil === null ? 0 : 1;
+            $pendingB = $b->tanggal_diambil === null ? 0 : 1;
+
+            if ($pendingA !== $pendingB) {
+                return $pendingA <=> $pendingB;
+            }
+
+            return $b->id <=> $a->id;
+        })->values();
 
         // Kelompokkan riwayat berdasarkan diagnosa_group_key
         $diagnosaGroups = $riwayat->groupBy(function ($r) {
@@ -447,6 +463,17 @@ class PasienPrbController extends Controller
 
         if ($noHpError = $this->validateAndSyncPasienNoHp($request, $prb->pasien)) {
             return $noHpError;
+        }
+
+        if ($existingSameDay = $this->findSameDayRiwayatForDiagnosa($prb, $request->tanggal_diambil, $effectiveKodeDiagnosa, $effectiveDiagnosa)) {
+            $tglLabel = Carbon::parse($request->tanggal_diambil)->translatedFormat('d M Y');
+            $diagLabel = $existingSameDay->diagnosa_lengkap ?: ($effectiveDiagnosa ?: $effectiveKodeDiagnosa);
+
+            return back()
+                ->withErrors([
+                    'tanggal_diambil' => "Pasien sudah tercatat mengambil obat untuk diagnosa {$diagLabel} pada tanggal {$tglLabel}. Jika ingin mengubah atau menambah obat, silakan gunakan tombol Edit pada riwayat tersebut.",
+                ])
+                ->withInput();
         }
 
         // [NONAKTIF SEMENTARA - LIBUR BERSAMA] Validasi minimal H-1 jatuh tempo
@@ -948,6 +975,42 @@ class PasienPrbController extends Controller
         LogAktivitas::catat('IZIN_DARURAT_PRB', "{$statusLabel} izin pengambilan obat lebih awal (darurat) untuk pasien {$namaPasien}.");
 
         return redirect()->back()->with('success', "Izin pengambilan obat lebih awal (darurat) berhasil {$statusLabel}.");
+    }
+
+    private function findSameDayRiwayatForDiagnosa(PasienPrb $prb, string $tanggalDiambil, string $kodeDiagnosa, string $diagnosa): ?RiwayatPengambilanObatPrb
+    {
+        $sameDayRows = $prb->riwayatPengambilan()
+            ->whereDate('tanggal_diambil', Carbon::parse($tanggalDiambil)->toDateString())
+            ->get();
+
+        if ($sameDayRows->isEmpty()) {
+            return null;
+        }
+
+        $targetKey = $kodeDiagnosa !== ''
+            ? strtoupper($kodeDiagnosa)
+            : strtoupper($diagnosa);
+
+        $match = $sameDayRows->first(fn ($row): bool => strtoupper((string) $row->diagnosa_group_key) === $targetKey);
+        if ($match) {
+            return $match;
+        }
+
+        if ($kodeDiagnosa !== '') {
+            $prbDiag = strtoupper(trim((string) ($prb->diagnosa ?? '')));
+            $diagUpper = strtoupper($diagnosa);
+
+            return $sameDayRows->first(function ($row) use ($diagUpper, $prbDiag): bool {
+                if (! empty($row->kode_diagnosa)) {
+                    return false;
+                }
+                $rowDiag = strtoupper(trim((string) ($row->diagnosa ?? '')));
+
+                return $rowDiag === $diagUpper || ($rowDiag === '' && $diagUpper === $prbDiag);
+            });
+        }
+
+        return null;
     }
 
     private function findPendingRiwayatForDiagnosa(PasienPrb $prb, string $kodeDiagnosa, string $diagnosa): ?RiwayatPengambilanObatPrb

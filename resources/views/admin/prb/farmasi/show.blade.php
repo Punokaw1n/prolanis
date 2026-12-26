@@ -696,7 +696,7 @@
                         <div class="flex justify-between items-start text-[11px] font-serif mb-3">
                             <div>
                                 <p class="font-bold text-xs" x-text="cetakDokter || 'Dokter Pemeriksa'"></p>
-                                <p class="text-[10px] text-gray-700" x-text="cetakSip || 'SIP.'"></p>
+                                <p class="font-sans text-[10px] text-gray-700" style="font-variant-numeric: lining-nums;" x-text="cetakSip || 'SIP.'"></p>
                             </div>
                             <div class="text-right">
                                 <p><span x-text="cetakKota || 'Surabaya'"></span>, <span x-text="cetakTanggal"></span></p>
@@ -917,7 +917,7 @@
         <div style="display: flex; justify-content: space-between; align-items: flex-start; font-size: 12.5px; font-family: 'Times New Roman', Times, serif; margin-bottom: 10px;">
             <div>
                 <p style="font-weight: bold; font-size: 14px; margin: 0;" x-text="cetakDokter || 'Dokter Pemeriksa'"></p>
-                <p style="font-size: 11.5px; margin: 2px 0 0 0;" x-text="cetakSip || 'SIP.'"></p>
+                <p style="font-family: Arial, Helvetica, sans-serif; font-size: 11px; margin: 2px 0 0 0;" x-text="cetakSip || 'SIP.'"></p>
             </div>
             <div style="text-align: right;">
                 <p style="margin: 0;"><span x-text="cetakKota || 'Surabaya'"></span>, <span x-text="cetakTanggal"></span></p>

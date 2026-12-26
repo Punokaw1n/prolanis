@@ -238,4 +238,227 @@ class PrbEndToEndTest extends TestCase
         // Status PRB juga harus otomatis sinkron menjadi tidak_aktif
         $this->assertEquals('tidak_aktif', $pasienPrb->fresh()->status_keaktifan);
     }
+
+    public function test_same_day_duplicate_diagnosa_is_rejected_but_different_diagnosa_is_allowed(): void
+    {
+        $pasien = Pasien::create([
+            'nik' => '3507123412340001',
+            'nama' => 'Bapak Andi Anti Dobel',
+            'tanggal_lahir' => '1968-07-10',
+            'no_hp' => '081234567891',
+            'status_keaktifan' => 'aktif',
+        ]);
+
+        $pasienPrb = PasienPrb::create([
+            'pasien_id' => $pasien->id,
+            'status_keaktifan' => 'aktif',
+            'kode_diagnosa' => 'I11.9',
+            'diagnosa' => 'HHD',
+            'tanggal_terdaftar' => Carbon::now()->subMonth()->toDateString(),
+        ]);
+
+        $tanggalAmbil = '2026-12-26';
+        $jatuhTempoBerikutnya = '2027-01-25';
+
+        // Jadwal pending awal
+        $pendingAwal = RiwayatPengambilanObatPrb::create([
+            'pasien_prb_id' => $pasienPrb->id,
+            'tanggal_jatuh_tempo' => '2026-12-23',
+            'tanggal_diambil' => null,
+            'kode_diagnosa' => 'I11.9',
+            'diagnosa' => 'HHD',
+            'sumber' => 'manual',
+            'dicatat_oleh' => $this->admin->id,
+        ]);
+
+        // Input pertama: berhasil
+        $first = $this->actingAs($this->admin)->post(
+            route('admin.prb.riwayat.store', $pasienPrb->id),
+            [
+                'tanggal_diambil' => $tanggalAmbil,
+                'tanggal_jatuh_tempo' => $jatuhTempoBerikutnya,
+                'kode_diagnosa' => 'I11.9',
+                'diagnosa' => 'HHD',
+                'obat' => [
+                    ['nama' => 'Amlodipin 10 mg', 'kategori' => 'prb', 'signa' => '1 x 1', 'jumlah_hari' => 30, 'jumlah_obat' => 30],
+                ],
+            ]
+        );
+
+        $first->assertRedirect(route('admin.prb.show', $pasienPrb->id));
+        $this->assertEquals(1, $pasienPrb->riwayatPengambilan()->whereNotNull('tanggal_diambil')->count());
+        $this->assertEquals(1, $pasienPrb->riwayatPengambilan()->whereNull('tanggal_diambil')->count());
+
+        // Simulasikan pending lama agar cek 10 detik saja tidak menangkapnya
+        $pendingAwal->refresh();
+        $pendingAwal->forceFill(['created_at' => now()->subDays(30)])->saveQuietly();
+
+        // Input kedua: tanggal & diagnosa sama -> harus DITOLAK
+        $second = $this->actingAs($this->admin)->from(route('admin.prb.riwayat.create', $pasienPrb->id))->post(
+            route('admin.prb.riwayat.store', $pasienPrb->id),
+            [
+                'tanggal_diambil' => $tanggalAmbil,
+                'tanggal_jatuh_tempo' => $jatuhTempoBerikutnya,
+                'kode_diagnosa' => 'I11.9',
+                'diagnosa' => 'HHD',
+                'obat' => [
+                    ['nama' => 'Amlodipin 10 mg', 'kategori' => 'prb', 'signa' => '1 x 1', 'jumlah_hari' => 30, 'jumlah_obat' => 30],
+                ],
+            ]
+        );
+
+        $second->assertSessionHasErrors(['tanggal_diambil']);
+        $this->assertEquals(1, $pasienPrb->riwayatPengambilan()->whereNotNull('tanggal_diambil')->count());
+        $this->assertEquals(1, $pasienPrb->riwayatPengambilan()->whereNull('tanggal_diambil')->count());
+
+        // Input ketiga: tanggal sama tapi DIAGNOSA BERBEDA -> tetap DIPERBOLEHKAN
+        $third = $this->actingAs($this->admin)->post(
+            route('admin.prb.riwayat.store', $pasienPrb->id),
+            [
+                'tanggal_diambil' => $tanggalAmbil,
+                'tanggal_jatuh_tempo' => $jatuhTempoBerikutnya,
+                'kode_diagnosa' => 'E11',
+                'diagnosa' => 'Diabetes Melitus',
+                'obat' => [
+                    ['nama' => 'Metformin 500 mg', 'kategori' => 'prb', 'signa' => '2 x 1', 'jumlah_hari' => 30, 'jumlah_obat' => 60],
+                ],
+            ]
+        );
+
+        $third->assertRedirect(route('admin.prb.show', $pasienPrb->id));
+        $third->assertSessionHas('success');
+        $this->assertEquals(2, $pasienPrb->riwayatPengambilan()->whereNotNull('tanggal_diambil')->count());
+    }
+
+    public function test_show_orders_pending_schedule_above_completed_when_due_dates_match(): void
+    {
+        $pasien = Pasien::create([
+            'nik' => '3507987698760002',
+            'nama' => 'Ibu Urutan Rapi',
+            'tanggal_lahir' => '1964-02-20',
+            'no_hp' => '081234567892',
+            'status_keaktifan' => 'aktif',
+        ]);
+
+        $pasienPrb = PasienPrb::create([
+            'pasien_id' => $pasien->id,
+            'status_keaktifan' => 'aktif',
+            'kode_diagnosa' => 'I11.9',
+            'diagnosa' => 'HHD',
+            'tanggal_terdaftar' => '2026-11-01',
+        ]);
+
+        // Baris sudah diambil (id lebih kecil, tanggal_jatuh_tempo sama)
+        $completed = RiwayatPengambilanObatPrb::create([
+            'pasien_prb_id' => $pasienPrb->id,
+            'tanggal_jatuh_tempo' => '2027-01-25',
+            'tanggal_diambil' => '2026-12-26',
+            'kode_diagnosa' => 'I11.9',
+            'diagnosa' => 'HHD',
+            'sumber' => 'manual',
+            'dicatat_oleh' => $this->admin->id,
+        ]);
+
+        // Baris pending selanjutnya (id lebih besar, tanggal_jatuh_tempo sama)
+        $pending = RiwayatPengambilanObatPrb::create([
+            'pasien_prb_id' => $pasienPrb->id,
+            'tanggal_jatuh_tempo' => '2027-01-25',
+            'tanggal_diambil' => null,
+            'kode_diagnosa' => 'I11.9',
+            'diagnosa' => 'HHD',
+            'sumber' => 'manual',
+            'dicatat_oleh' => $this->admin->id,
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.prb.show', $pasienPrb->id));
+        $response->assertStatus(200);
+
+        $orderedIds = $response->viewData('riwayat')->pluck('id')->all();
+        $this->assertSame([$pending->id, $completed->id], $orderedIds);
+    }
+
+    public function test_simbok_medicine_picker_is_only_visible_to_pure_admin(): void
+    {
+        $dokter = Pengguna::create([
+            'nama' => 'dr. Uji Simbok',
+            'nik' => '3507111199990001',
+            'password' => Hash::make('password123'),
+            'peran' => 'petugas',
+            'jabatan' => 'Dokter Umum',
+            'is_active' => true,
+        ]);
+
+        $pasien = Pasien::create([
+            'nik' => '3507222299990001',
+            'nama' => 'Pasien Uji Simbok',
+            'tanggal_lahir' => '1970-01-01',
+            'no_hp' => '081234567893',
+            'status_keaktifan' => 'aktif',
+        ]);
+
+        $pasienPrb = PasienPrb::create([
+            'pasien_id' => $pasien->id,
+            'status_keaktifan' => 'aktif',
+            'kode_diagnosa' => 'I11.9',
+            'diagnosa' => 'HHD',
+            'tanggal_terdaftar' => '2026-12-01',
+        ]);
+
+        $riwayat = RiwayatPengambilanObatPrb::create([
+            'pasien_prb_id' => $pasienPrb->id,
+            'tanggal_jatuh_tempo' => '2026-12-26',
+            'tanggal_diambil' => '2026-12-26',
+            'kode_diagnosa' => 'I11.9',
+            'diagnosa' => 'HHD',
+            'sumber' => 'manual',
+            'dicatat_oleh' => $dokter->id,
+        ]);
+
+        // Dokter tidak melihat tab SIMBOK maupun radio Non-PRB (SIMBOK) pada modal tambah obat baru
+        // serta tidak melihat pilihan kategori obat saat cetak resep (langsung terkunci ke PRB)
+        $this->actingAs($dokter)
+            ->get(route('admin.prb.riwayat.create', $pasienPrb->id))
+            ->assertOk()
+            ->assertDontSee('SIMBOK (<span', false)
+            ->assertDontSee('Katalog Umum / Apotek')
+            ->assertDontSee('Pilih Kategori Obat yang Dicetak')
+            ->assertSee('cetakFilter: "prb"', false);
+
+        $this->actingAs($dokter)
+            ->get(route('admin.prb.riwayat.edit', $riwayat->id))
+            ->assertOk()
+            ->assertDontSee('SIMBOK (<span', false)
+            ->assertDontSee('Katalog Umum / Apotek')
+            ->assertDontSee('Pilih Kategori Obat yang Dicetak')
+            ->assertSee('cetakFilter: "prb"', false);
+
+        $this->actingAs($dokter)
+            ->get(route('admin.prb.show', $pasienPrb->id))
+            ->assertOk()
+            ->assertDontSee('Pilih Kategori Obat yang Dicetak')
+            ->assertSee('cetakFilter: "prb"', false);
+
+        // Admin murni tetap melihat tab SIMBOK, opsi Non-PRB (SIMBOK), dan pilihan kategori cetak
+        $this->actingAs($this->admin)
+            ->get(route('admin.prb.riwayat.create', $pasienPrb->id))
+            ->assertOk()
+            ->assertSee('SIMBOK (<span', false)
+            ->assertSee('Katalog Umum / Apotek')
+            ->assertSee('Pilih Kategori Obat yang Dicetak')
+            ->assertSee('cetakFilter: "all"', false);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.prb.riwayat.edit', $riwayat->id))
+            ->assertOk()
+            ->assertSee('SIMBOK (<span', false)
+            ->assertSee('Katalog Umum / Apotek')
+            ->assertSee('Pilih Kategori Obat yang Dicetak')
+            ->assertSee('cetakFilter: "all"', false);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.prb.show', $pasienPrb->id))
+            ->assertOk()
+            ->assertSee('Pilih Kategori Obat yang Dicetak')
+            ->assertSee('cetakFilter: "all"', false);
+    }
 }

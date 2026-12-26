@@ -3,6 +3,8 @@
 @php
     $currentUser = auth()->user();
     $isAdmin = $currentUser?->isAdmin() ?? false;
+    $isPureAdmin = $currentUser?->peran === 'admin' && ! ($currentUser?->isDokter() ?? false);
+    $isDokterCetak = $currentUser?->isDokter() ?? false;
     $doctorUser = $riwayat->pencatat ?? $currentUser;
     $defaultDokterNama = $doctorUser?->nama_gelar ?? $doctorUser?->name ?? 'Dokter Pemeriksa';
     $defaultDokterSip = $doctorUser?->no_sip ?: ($doctorUser?->nip ? 'SIP. ' . $doctorUser->nip : 'SIP. -');
@@ -149,7 +151,7 @@ input.form-control {
                             <div>
                                 <h2 class="text-base font-bold text-gray-800 flex items-center gap-2">
                                     Edit Resep Internal
-                                    <span class="text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200/80 px-2 py-0.2 rounded-full">PRB & SIMBOK</span>
+                                    <span class="text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200/80 px-2 py-0.2 rounded-full">{{ $isPureAdmin ? 'PRB & SIMBOK' : 'PRB' }}</span>
                                 </h2>
                                 <p class="text-[11px] text-gray-500">Perbarui rincian obat, signa dosis, dan jadwal tanggal resep pasien</p>
                             </div>
@@ -435,6 +437,7 @@ input.form-control {
                                     <span class="size-1.5 rounded-full" :style="selectedKategori === 'prb' ? 'background-color: #ffffff !important;' : 'background-color: #0d9488 !important;'"></span>
                                     Obat PRB (<span x-text="masterPrb.length"></span>)
                                 </button>
+                                @if($isPureAdmin)
                                 <button type="button" 
                                     @click="selectedKategori = 'non_prb'; isDropdownOpen = false; activeFilter = searchQuery; isSearching = false"
                                     class="py-1 px-3 text-xs font-semibold rounded-md transition-all flex items-center gap-1.5"
@@ -443,6 +446,7 @@ input.form-control {
                                     <span class="size-1.5 rounded-full" :style="selectedKategori === 'non_prb' ? 'background-color: #ffffff !important;' : 'background-color: #4f46e5 !important;'"></span>
                                     SIMBOK (<span x-text="masterNonPrb.length"></span>)
                                 </button>
+                                @endif
                             </div>
                         </div>
 
@@ -868,6 +872,7 @@ input.form-control {
                 <!-- Pengaturan Pilihan Cetak (5 Kolom) -->
                 <div class="md:col-span-5 space-y-4">
                     
+                    @if(! $isDokterCetak)
                     <!-- 1. Pilihan Kategori Obat (Permintaan Utama User) -->
                     <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-2xs">
                         <label class="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-2">
@@ -905,6 +910,7 @@ input.form-control {
                             </label>
                         </div>
                     </div>
+                    @endif
 
                     <!-- 2. Data Dokter & SIP -->
                     <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-2xs space-y-3">
@@ -985,7 +991,7 @@ input.form-control {
                         <div class="flex justify-between items-start text-[11px] font-serif mb-3">
                             <div>
                                 <p class="font-bold text-xs" x-text="cetakDokter || 'Dokter Pemeriksa'"></p>
-                                <p class="text-[10px] text-gray-700" x-text="cetakSip || 'SIP.'"></p>
+                                <p class="font-sans text-[10px] text-gray-700" style="font-variant-numeric: lining-nums;" x-text="cetakSip || 'SIP.'"></p>
                             </div>
                             <div class="text-right">
                                 <p><span x-text="cetakKota || 'Surabaya'"></span>, <span x-text="cetakTanggal"></span></p>
@@ -1128,7 +1134,7 @@ input.form-control {
         <div style="display: flex; justify-content: space-between; align-items: flex-start; font-size: 12.5px; font-family: 'Times New Roman', Times, serif; margin-bottom: 10px;">
             <div>
                 <p style="font-weight: bold; font-size: 14px; margin: 0;" x-text="cetakDokter || 'Dokter Pemeriksa'"></p>
-                <p style="font-size: 11.5px; margin: 2px 0 0 0;" x-text="cetakSip || 'SIP.'"></p>
+                <p style="font-family: Arial, Helvetica, sans-serif; font-size: 11px; margin: 2px 0 0 0;" x-text="cetakSip || 'SIP.'"></p>
             </div>
             <div style="text-align: right;">
                 <p style="margin: 0;"><span x-text="cetakKota || 'Surabaya'"></span>, <span x-text="cetakTanggal"></span></p>
@@ -1326,7 +1332,7 @@ input.form-control {
                 <!-- Pilihan Kategori Obat -->
                 <div>
                     <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Kategori Obat</label>
-                    <div class="grid grid-cols-2 gap-2">
+                    <div class="grid {{ $isPureAdmin ? 'grid-cols-2' : 'grid-cols-1' }} gap-2">
                         <label class="relative flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition-all"
                             :class="formObatBaru.kategori === 'prb' ? 'bg-teal-50/70 border-teal-400 ring-2 ring-teal-200' : 'bg-white border-gray-200 hover:bg-gray-50'">
                             <input type="radio" name="modal_kategori" value="prb" x-model="formObatBaru.kategori" class="sr-only">
@@ -1337,6 +1343,7 @@ input.form-control {
                             </div>
                         </label>
 
+                        @if($isPureAdmin)
                         <label class="relative flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition-all"
                             :class="formObatBaru.kategori === 'non_prb' ? 'bg-indigo-50/70 border-indigo-400 ring-2 ring-indigo-200' : 'bg-white border-gray-200 hover:bg-gray-50'">
                             <input type="radio" name="modal_kategori" value="non_prb" x-model="formObatBaru.kategori" class="sr-only">
@@ -1346,6 +1353,7 @@ input.form-control {
                                 <span class="block text-[10px] text-gray-500">Katalog Umum / Apotek</span>
                             </div>
                         </label>
+                        @endif
                     </div>
                 </div>
 
@@ -1648,7 +1656,7 @@ function riwayatForm() {
 
         // State Modal Cetak Resep Dokter
         showModalCetak: false,
-        cetakFilter: 'all', // 'all', 'prb', 'non_prb'
+        cetakFilter: @json($isDokterCetak ? 'prb' : 'all'), // 'all', 'prb', 'non_prb'
         selectedDokterId: @json($defaultDokterId),
         cetakDokter: @json($defaultDokterNama),
         cetakSip: @json($defaultDokterSip),
@@ -1727,6 +1735,9 @@ function riwayatForm() {
                 return;
             }
             this.cetakTanggal = this.tanggalDiambil ? this.formatTanggalIndo(this.tanggalDiambil) : this.formatTanggalIndo(new Date());
+            @if($isDokterCetak)
+            this.cetakFilter = 'prb';
+            @endif
             this.showModalCetak = true;
         },
 
