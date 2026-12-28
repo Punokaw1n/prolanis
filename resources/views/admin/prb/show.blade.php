@@ -211,409 +211,741 @@
 </div>
 @endif
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    
-    <!-- Profil Card -->
-    <div class="lg:col-span-1 flex flex-col gap-6">
-        <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
-            <div class="p-4 bg-blue-600">
-                <div class="flex items-center gap-4">
-                    <div class="flex-shrink-0 size-12 bg-white text-blue-600 font-bold rounded-full flex items-center justify-center text-xl">
-                        {{ strtoupper(substr($prb->pasien->nama, 0, 1)) }}
-                    </div>
-                    <div>
-                        <h3 class="text-lg font-semibold text-white">{{ $prb->pasien->nama }}</h3>
-                        <div class="flex items-center gap-2 mt-1">
-                            @if($prb->status_keaktifan == 'aktif')
-                                <span class="inline-flex items-center gap-x-1.5 py-0.5 px-2 rounded-md text-xs font-medium bg-blue-50 text-blue-800" title="Pasien PRB Aktif">Aktif PRB</span>
-                            @else
-                                <span class="inline-flex items-center gap-x-1.5 py-0.5 px-2 rounded-md text-xs font-medium bg-gray-50 text-gray-800" title="Pasien sudah keluar, pindah faskes, atau meninggal">Tidak Aktif</span>
-                            @endif
-                        </div>
-                    </div>
+<div class="space-y-5">
+    <!-- Profil Pasien (Ringkas & Bersih) -->
+    <div class="bg-white border border-gray-200 rounded-xl shadow-sm">
+        <div class="px-5 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <h3 class="text-base font-bold text-gray-900 truncate">{{ $prb->pasien->nama }}</h3>
+                @if($prb->status_keaktifan == 'aktif')
+                    <span class="py-0.5 px-2 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>
+                @else
+                    <span class="py-0.5 px-2 rounded text-[11px] font-semibold bg-gray-100 text-gray-600 border border-gray-200">Tidak Aktif</span>
+                @endif
+            </div>
+
+            @if(isset($diagnosaGroups) && $diagnosaGroups->count() === 1)
+                @php $singleDg = $diagnosaGroups->first(); @endphp
+                <span class="text-xs text-gray-600">
+                    @if(!empty($singleDg['kode']))
+                        <span class="font-mono font-semibold text-teal-800">{{ $singleDg['kode'] }}</span>
+                        <span class="text-gray-300 mx-1">&middot;</span>
+                    @endif
+                    <span>{{ $singleDg['diagnosa'] ?? $singleDg['label'] ?? '-' }}</span>
+                </span>
+            @elseif((!isset($diagnosaGroups) || $diagnosaGroups->isEmpty()) && $prb->diagnosa)
+                <span class="text-xs font-medium text-gray-600">{{ $prb->diagnosa }}</span>
+            @endif
+        </div>
+
+        <div class="px-5 py-3">
+            <dl class="flex flex-wrap items-start justify-between gap-x-8 gap-y-2.5 text-xs">
+                <div>
+                    <dt class="text-gray-400">NIK</dt>
+                    <dd class="font-semibold text-gray-800 mt-0.5 font-mono whitespace-nowrap">{{ $prb->pasien->nik }}</dd>
                 </div>
-            </div>
-            
-            <div class="p-6">
-                <dl class="grid sm:grid-cols-1 gap-x-4 gap-y-4">
-                    <div>
-                        <dt class="text-sm text-gray-500">NIK</dt>
-                        <dd class="text-sm font-medium text-gray-800">{{ $prb->pasien->nik }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm text-gray-500">No. BPJS</dt>
-                        <dd class="text-sm font-medium text-gray-800">{{ $prb->pasien->no_bpjs ?? '-' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm text-gray-500">No. Rekam Medis</dt>
-                        <dd class="text-sm font-medium text-gray-800">{{ $prb->pasien->no_rm ?? '-' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm text-gray-500">Nomor Handphone</dt>
-                        <dd class="text-sm font-medium text-gray-800">
-                            @if($prb->pasien->no_hp)
-                                <a href="https://wa.me/{{ $prb->pasien->no_hp }}" target="_blank" class="text-blue-600 hover:underline flex items-center gap-1">
-                                    <svg class="size-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                                    {{ $prb->pasien->no_hp }}
-                                </a>
-                            @else
-                                -
-                            @endif
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm text-gray-500">Kode Diagnosa PRB</dt>
-                        <dd class="text-sm font-medium text-gray-800">
-                            @if(isset($diagnosaGroups) && $diagnosaGroups->count() > 0)
-                                <div class="flex flex-wrap gap-1.5 mt-1">
-                                    @foreach($diagnosaGroups as $dg)
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200" title="{{ $dg['diagnosa'] ?? $dg['label'] ?? '' }}">
-                                            @if(!empty($dg['kode']))
-                                                <span class="font-mono font-bold mr-1">{{ $dg['kode'] }}</span>
-                                            @endif
-                                            <span>{{ $dg['diagnosa'] ?? $dg['label'] ?? '-' }}</span>
-                                        </span>
-                                    @endforeach
-                                </div>
-                            @elseif($prb->diagnosa)
-                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                                    {{ $prb->diagnosa }}
-                                </span>
-                            @else
-                                <span class="text-gray-400 font-normal">-</span>
-                            @endif
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm text-gray-500">Tgl Terdaftar PRB</dt>
-                        <dd class="text-sm font-medium text-gray-800">{{ \Carbon\Carbon::parse($prb->tanggal_terdaftar)->translatedFormat('d M Y') }}</dd>
-                    </div>
-                </dl>
-            </div>
+                <div>
+                    <dt class="text-gray-400">No. BPJS</dt>
+                    <dd class="font-semibold text-gray-800 mt-0.5 font-mono whitespace-nowrap">{{ $prb->pasien->no_bpjs ?? '-' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-gray-400">No. RM</dt>
+                    <dd class="font-semibold text-gray-800 mt-0.5 whitespace-nowrap">{{ $prb->pasien->no_rm ?? '-' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-gray-400">No. HP</dt>
+                    <dd class="font-semibold text-gray-800 mt-0.5 whitespace-nowrap">
+                        @if($prb->pasien->no_hp)
+                            <a href="https://wa.me/{{ $prb->pasien->no_hp }}" target="_blank" class="text-blue-600 hover:underline">{{ $prb->pasien->no_hp }}</a>
+                        @else
+                            -
+                        @endif
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-gray-400">Tgl Terdaftar</dt>
+                    <dd class="font-semibold text-gray-800 mt-0.5 whitespace-nowrap">{{ \Carbon\Carbon::parse($prb->tanggal_terdaftar)->translatedFormat('d M Y') }}</dd>
+                </div>
+            </dl>
         </div>
     </div>
 
     <!-- Riwayat Section -->
-    <div class="lg:col-span-2" x-data="{ activeDiagnosa: 'semua' }">
-        <div class="bg-white border border-gray-200 rounded-xl shadow-sm p-6 mb-6">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                <div>
-                    <h2 class="text-lg font-bold text-gray-800">Riwayat Pengambilan Obat</h2>
-                    <p class="text-xs text-gray-500 mt-0.5">Kelompokkan dan lacak riwayat kunjungan per diagnosa / program PRB</p>
-                </div>
+    @php
+        $isPureAdmin = (auth()->user()?->isAdmin() ?? false) && ! (auth()->user()?->isDokter() ?? false);
+
+        $availableYears = $riwayat
+            ->map(function ($item) {
+                $dt = $item->tanggal_diambil ?: $item->tanggal_jatuh_tempo;
+
+                return $dt ? \Carbon\Carbon::parse($dt)->format('Y') : null;
+            })
+            ->filter()
+            ->unique()
+            ->sortDesc()
+            ->values();
+
+        // Hitung tanggal kunjungan sebelumnya per diagnosa secara kronologis
+        $prevVisitMap = [];
+        foreach ($riwayat->groupBy(fn ($item) => $item->diagnosa_group_key) as $groupItems) {
+            $chronological = $groupItems->sort(function ($a, $b): int {
+                $dateA = ($a->tanggal_diambil ?: $a->tanggal_jatuh_tempo)?->toDateString() ?? '';
+                $dateB = ($b->tanggal_diambil ?: $b->tanggal_jatuh_tempo)?->toDateString() ?? '';
+                if ($dateA !== $dateB) {
+                    return $dateA <=> $dateB;
+                }
+
+                return $a->id <=> $b->id;
+            })->values();
+
+            $lastTakenDate = null;
+            foreach ($chronological as $item) {
+                $prevVisitMap[$item->id] = $lastTakenDate;
+                if (! empty($item->tanggal_diambil)) {
+                    $lastTakenDate = \Carbon\Carbon::parse($item->tanggal_diambil)->translatedFormat('d M Y');
+                }
+            }
+        }
+
+        $riwayatFilterMeta = $riwayat->map(function ($item) {
+            $dt = $item->tanggal_diambil ?: $item->tanggal_jatuh_tempo;
+
+            return [
+                'id' => (int) $item->id,
+                'diag' => (string) $item->diagnosa_group_key,
+                'year' => $dt ? \Carbon\Carbon::parse($dt)->format('Y') : '',
+            ];
+        })->values()->all();
+    @endphp
+    <div x-data="{
+             activeDiagnosa: 'semua',
+             activeYear: 'semua',
+             perPage: 10,
+             currentPage: 1,
+             selectedIds: [],
+             bulkDeleteModalOpen: false,
+             filterMeta: @js($riwayatFilterMeta),
+             detailModalOpen: false,
+             detailData: null,
+             get filteredIds() {
+                 return this.filterMeta
+                     .filter(row => (this.activeDiagnosa === 'semua' || row.diag === this.activeDiagnosa)
+                         && (this.activeYear === 'semua' || row.year === this.activeYear))
+                     .map(row => row.id);
+             },
+             get totalPages() {
+                 return Math.max(1, Math.ceil(this.filteredIds.length / this.perPage));
+             },
+             get pagedIds() {
+                 const start = (this.currentPage - 1) * this.perPage;
+                 return this.filteredIds.slice(start, start + this.perPage);
+             },
+             get pageStart() {
+                 return this.filteredIds.length === 0 ? 0 : ((this.currentPage - 1) * this.perPage) + 1;
+             },
+             get pageEnd() {
+                 return Math.min(this.currentPage * this.perPage, this.filteredIds.length);
+             },
+             isRowVisible(id) {
+                 return this.pagedIds.includes(id);
+             },
+             prevPage() {
+                 if (this.currentPage > 1) {
+                     this.currentPage--;
+                     this.clearSelection();
+                 }
+             },
+             nextPage() {
+                 if (this.currentPage < this.totalPages) {
+                     this.currentPage++;
+                     this.clearSelection();
+                 }
+             },
+             get isAllVisibleSelected() {
+                 const vis = this.pagedIds;
+                 return vis.length > 0 && vis.every(id => this.selectedIds.includes(id));
+             },
+             toggleSelectAll() {
+                 if (this.isAllVisibleSelected) {
+                     this.selectedIds = [];
+                 } else {
+                     this.selectedIds = [...this.pagedIds];
+                 }
+             },
+             toggleSelect(id) {
+                 if (this.selectedIds.includes(id)) {
+                     this.selectedIds = this.selectedIds.filter(item => item !== id);
+                 } else {
+                     this.selectedIds = [...this.selectedIds, id];
+                 }
+             },
+             clearSelection() {
+                 this.selectedIds = [];
+             },
+             openDetail(payload) {
+                 this.detailData = payload;
+                 this.detailModalOpen = true;
+             },
+             closeDetail() {
+                 this.detailModalOpen = false;
+             }
+         }"
+         x-init="$watch('activeDiagnosa', () => { currentPage = 1; clearSelection(); }); $watch('activeYear', () => { currentPage = 1; clearSelection(); }); $watch('perPage', () => { currentPage = 1; clearSelection(); });">
+        <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+            <!-- Header Tabel -->
+            <div class="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between gap-3">
+                <h2 class="text-base font-bold text-gray-800">Riwayat Pengambilan Obat</h2>
                 @if(auth()->user()?->canCatatPengambilan($prb))
-                <a href="{{ route('admin.prb.riwayat.create', $prb->id) }}" class="py-2 px-3 inline-flex items-center gap-x-2 text-xs font-semibold rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700">
+                <a href="{{ route('admin.prb.riwayat.create', $prb->id) }}" class="py-2 px-3.5 inline-flex items-center gap-x-2 text-xs font-semibold rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700 shrink-0 shadow-2xs">
                     + Catat Pengambilan
                 </a>
                 @endif
             </div>
 
-            <!-- Tab Filter Diagnosa -->
-            @if(isset($diagnosaGroups) && $diagnosaGroups->count() > 1)
-                <div class="mb-5 p-2 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap items-center gap-2">
-                    <span class="text-xs font-semibold text-gray-500 px-2 flex items-center gap-1.5">
-                        <svg class="size-3.5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
-                        Filter Program:
-                    </span>
-                    <button type="button" 
-                        @click="activeDiagnosa = 'semua'"
-                        :class="activeDiagnosa === 'semua' ? 'bg-blue-600 text-white shadow-2xs font-semibold' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-100 font-medium'"
-                        class="px-3 py-1.5 rounded-lg text-xs transition-colors inline-flex items-center gap-1.5">
-                        <span>Semua Diagnosa</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="activeDiagnosa === 'semua' ? 'bg-blue-800 text-blue-100' : 'bg-gray-100 text-gray-700'">{{ $riwayat->count() }}</span>
-                    </button>
-                    @foreach($diagnosaGroups as $group)
-                        <button type="button" 
-                            @click="activeDiagnosa = '{{ $group['key'] }}'"
-                            :class="activeDiagnosa === '{{ $group['key'] }}' ? 'bg-teal-600 text-white shadow-2xs font-semibold' : 'bg-white text-teal-800 border border-teal-200 hover:bg-teal-50 font-medium'"
-                            class="px-3 py-1.5 rounded-lg text-xs transition-colors inline-flex items-center gap-1.5">
-                            @if(!empty($group['kode']))
-                                <span class="font-mono font-bold text-[11px] px-1.5 py-0.2 rounded" :class="activeDiagnosa === '{{ $group['key'] }}' ? 'bg-teal-700 text-white' : 'bg-teal-100 text-teal-800'">{{ $group['kode'] }}</span>
-                            @endif
-                            <span>{{ $group['diagnosa'] ?? $group['label'] }}</span>
-                            <span class="px-1.5 py-0.2 rounded-full text-[10px]" :class="activeDiagnosa === '{{ $group['key'] }}' ? 'bg-teal-800 text-teal-100' : 'bg-teal-100 text-teal-800'">{{ $group['count'] }}</span>
-                        </button>
-                    @endforeach
+            <!-- Toolbar Filter Program & Tahun (1 baris lega) -->
+            @if((isset($diagnosaGroups) && $diagnosaGroups->count() > 1) || $availableYears->count() > 1)
+                <div class="px-5 py-2.5 bg-slate-50 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        @if(isset($diagnosaGroups) && $diagnosaGroups->count() > 1)
+                            <span class="text-[11px] font-semibold text-gray-500 me-1">Program:</span>
+                            <button type="button"
+                                @click="activeDiagnosa = 'semua'"
+                                :class="activeDiagnosa === 'semua' ? 'bg-blue-600 text-white font-semibold' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-100 font-medium'"
+                                class="px-2.5 py-1 rounded-lg text-[11px] transition-colors inline-flex items-center gap-1">
+                                <span>Semua</span>
+                                <span class="px-1.5 rounded-full text-[10px]" :class="activeDiagnosa === 'semua' ? 'bg-blue-800 text-blue-100' : 'bg-gray-100 text-gray-700'">{{ $riwayat->count() }}</span>
+                            </button>
+                            @foreach($diagnosaGroups as $group)
+                                <button type="button"
+                                    @click="activeDiagnosa = '{{ $group['key'] }}'"
+                                    :class="activeDiagnosa === '{{ $group['key'] }}' ? 'bg-teal-600 text-white font-semibold' : 'bg-white text-teal-800 border border-teal-200 hover:bg-teal-50 font-medium'"
+                                    class="px-2.5 py-1 rounded-lg text-[11px] transition-colors inline-flex items-center gap-1">
+                                    @if(!empty($group['kode']))
+                                        <span class="font-mono font-bold text-[10px]">{{ $group['kode'] }}</span>
+                                    @endif
+                                    <span>{{ $group['diagnosa'] ?? $group['label'] }}</span>
+                                    <span class="px-1.5 rounded-full text-[10px]" :class="activeDiagnosa === '{{ $group['key'] }}' ? 'bg-teal-800 text-teal-100' : 'bg-teal-100 text-teal-800'">{{ $group['count'] }}</span>
+                                </button>
+                            @endforeach
+                        @endif
+                    </div>
+
+                    @if($availableYears->count() > 1)
+                        <div class="flex items-center gap-1.5 shrink-0 self-start sm:self-auto">
+                            <label for="filter_tahun_riwayat" class="text-[11px] font-semibold text-gray-500">Tahun:</label>
+                            <select id="filter_tahun_riwayat" x-model="activeYear"
+                                    class="py-1 px-2.5 text-[11px] font-semibold rounded-lg border border-gray-200 bg-white text-gray-700 focus:border-blue-500 focus:ring-blue-500">
+                                <option value="semua">Semua Tahun</option>
+                                @foreach($availableYears as $yr)
+                                    <option value="{{ $yr }}">{{ $yr }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
                 </div>
             @endif
 
-            <div class="border-l border-gray-200 ml-3">
-                @forelse($riwayat as $r)
-                @php
-                    $hasContent = $r->obatPrb->count() > 0 || !empty($r->tanggal_diambil);
-                @endphp
-                <!-- Item -->
-                <div class="mb-8 pl-6 relative transition-all" 
-                     x-show="activeDiagnosa === 'semua' || activeDiagnosa === '{{ $r->diagnosa_group_key }}'"
-                     x-transition>
-                    <span class="absolute flex items-center justify-center w-6 h-6 rounded-full -left-3 top-0 ring-4 ring-white {{ $r->tanggal_diambil ? 'bg-green-100' : 'bg-amber-100' }}">
-                        @if($r->tanggal_diambil)
-                            <svg class="size-3 text-green-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                        @else
-                            <svg class="size-3 text-amber-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                        @endif
-                    </span>
-                    
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h3 class="flex items-center text-base font-semibold text-gray-900">
-                                @if(! $hasContent)
-                                    Jatuh Tempo Selanjutnya: {{ \Carbon\Carbon::parse($r->tanggal_jatuh_tempo)->translatedFormat('d M Y') }}
-                                @else
-                                    Jatuh Tempo: {{ \Carbon\Carbon::parse($r->tanggal_jatuh_tempo)->translatedFormat('d M Y') }}
-                                @endif
-                            </h3>
-                            @if($r->status)
-                                <span class="{{ $r->status['color'] }} text-xs font-medium px-2.5 py-0.5 rounded">{{ $r->status['label'] }}</span>
-                            @endif
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-teal-50 text-teal-800 border border-teal-200" title="Diagnosa / Program PRB Pengambilan Ini">
-                                <svg class="size-3 text-teal-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                @if($r->kode_diagnosa)
-                                    <span class="font-mono font-bold text-teal-900">{{ $r->kode_diagnosa }}</span> - 
-                                @endif
-                                <span>{{ $r->diagnosa ?: ($prb->diagnosa ?: 'PRB') }}</span>
-                            </span>
-                            @if($r->obatPrb->count() > 0)
-                                @php
-                                    $badgeFarmasi = $r->status_farmasi_badge;
-                                @endphp
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold" style="{{ $badgeFarmasi['style'] }}" title="Status Penyerahan Obat di Menu Farmasi">
-                                    <svg class="size-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                                    Farmasi: {{ $badgeFarmasi['label'] }}
-                                </span>
-                            @endif
-                        </div>
-                        <div class="flex items-center gap-2 self-start sm:self-auto" x-data="{ modalOpen: false }">
-                            @if($r->obatPrb->count() > 0)
-                            @php
-                                $rDoctor = $r->pencatat ?? auth()->user();
-                                $rDoctorNamaFormatted = $rDoctor?->nama_gelar ?? 'Dokter Pemeriksa';
-                                $rDoctorSip = $rDoctor?->sip ?? 'SIP. -';
-                            @endphp
-                            <button type="button" 
-                                @click="bukaModalCetakRiwayat({{ json_encode([
-                                    'tanggal' => $r->tanggal_diambil ? \Carbon\Carbon::parse($r->tanggal_diambil)->format('d/m/Y') : ($r->tanggal_jatuh_tempo ? \Carbon\Carbon::parse($r->tanggal_jatuh_tempo)->format('d/m/Y') : date('d/m/Y')),
-                                    'dokter' => $rDoctorNamaFormatted,
-                                    'sip' => $rDoctorSip,
-                                    'catatan' => $r->catatan ?? '',
-                                    'obatList' => $r->obatPrb->map(function($o) {
-                                        return [
-                                            'nama' => $o->nama_obat,
-                                            'kategori' => $o->kategori,
-                                            'signa' => $o->signa ?: '1 x 1',
-                                            'jumlah_obat' => $o->jumlah_obat,
-                                            'aturan_minum' => $o->aturan_minum,
-                                        ];
-                                    })->values()
-                                ]) }})"
-                                class="inline-flex items-center gap-1.5 py-1 px-2.5 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 transition-colors shadow-2xs" 
-                                title="Cetak Lembar Resep Dokter (Pilihan PRB / Non-PRB / Semua)">
-                                <svg class="size-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                                </svg>
-                                <span>Cetak Resep</span>
-                            </button>
-                            @endif
-
-                            @if(auth()->user()?->canEditHapusRiwayat($r))
-                                @if($hasContent || auth()->user()?->isAdmin())
-                                <a href="{{ route('admin.prb.riwayat.edit', $r->id) }}" class="p-1 text-gray-400 hover:text-blue-600 transition-colors" title="Edit">
-                                    <svg class="size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                                </a>
-                                @endif
-                                @if($hasContent || auth()->user()?->isAdmin())
-                                <button type="button" @click="modalOpen = true" class="p-1 text-gray-400 hover:text-red-600 transition-colors" title="Hapus">
-                                    <svg class="size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
-                                </button>
-                                @endif
-
-                            <!-- Delete Modal (Alpine.js) -->
-                            <template x-teleport="body">
-                                <div x-show="modalOpen" class="fixed inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true" style="display: none; z-index: 9999;">
-                                    <!-- Overlay -->
-                                    <div class="fixed inset-0 transition-opacity" aria-hidden="true" style="background-color: rgba(0,0,0,0.5);"></div>
-                                    
-                                    <!-- Modal Panel -->
-                                    <div class="fixed" style="top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%; max-width: 32rem; padding: 1rem; z-index: 10000;">
-                                        <div x-show="modalOpen" 
-                                             x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                                             class="w-full text-left overflow-hidden shadow-xl transform transition-all" style="background-color: #ffffff; border-radius: 0.75rem;">
-                                            
-                                            <div class="p-6 sm:p-10 text-center">
-                                                <span class="mb-4 inline-flex justify-center items-center size-[62px] rounded-full border-4" style="border-color: #fef2f2; background-color: #fee2e2; color: #ef4444;">
-                                                    <svg class="size-6" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                                                        <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
-                                                    </svg>
-                                                </span>
-                                                <h3 class="mb-2 text-xl font-bold" id="modal-title" style="color: #1f2937;">
-                                                    Hapus Riwayat / Jadwal Pengambilan?
-                                                </h3>
-                                                <p class="text-sm whitespace-normal" style="color: #6b7280;">
-                                                    Tindakan ini tidak dapat dibatalkan. Riwayat atau jadwal pengambilan obat ini akan dihapus dari sistem.
-                                                </p>
-                                                
-                                                <div class="mt-6 flex justify-center gap-x-4">
-                                                    <button type="button" @click="modalOpen = false" class="py-2.5 px-4 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border shadow-sm transition-colors" style="background-color: #ffffff; border-color: #e5e7eb; color: #1f2937;">
-                                                        Batal
-                                                    </button>
-                                                    <form action="{{ route('admin.prb.riwayat.destroy', $r->id) }}" method="POST" class="inline">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="submit" class="py-2.5 px-4 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent transition-colors" style="background-color: #dc2626; color: #ffffff;">
-                                                             Ya, Hapus
-                                                        </button>
-                                                    </form>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </template>
-                            @endif
-                        </div>
+            @if($isPureAdmin && $riwayat->isNotEmpty())
+                <div x-show="selectedIds.length > 0"
+                     x-transition
+                     style="display: none;"
+                     class="px-5 py-2.5 bg-red-50 border-b border-red-200 flex items-center justify-between gap-3">
+                    <div class="text-xs font-semibold text-red-800">
+                        <span x-text="selectedIds.length"></span> riwayat dipilih
                     </div>
-                    
-                    @if($hasContent)
-                    <!-- Metadata Kunjungan, Dokter Pemeriksa & Penyerahan Farmasi -->
-                    <div class="my-3 py-2.5 px-3.5 bg-slate-50 border border-slate-200/90 rounded-xl text-xs">
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <!-- 1. Tanggal Pelayanan / Kunjungan -->
-                            <div class="flex items-center gap-2.5">
-                                <div class="size-8 rounded-lg bg-blue-50 text-blue-600 border border-blue-200 flex items-center justify-center shrink-0">
-                                    <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                    </svg>
-                                </div>
-                                <div class="min-w-0">
-                                    <div class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Tanggal Kunjungan / Diambil</div>
-                                    <div class="font-semibold text-gray-800 truncate">
-                                        @if($r->tanggal_diambil)
-                                            {{ \Carbon\Carbon::parse($r->tanggal_diambil)->translatedFormat('d M Y') }}
-                                        @else
-                                            <span class="text-gray-400 italic">Belum Diambil</span>
-                                        @endif
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- 2. Dokter Pemeriksa / Pembuat Resep -->
-                            <div class="flex items-center gap-2.5">
-                                <div class="size-8 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
-                                    <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                    </svg>
-                                </div>
-                                <div class="min-w-0">
-                                    <div class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Dokter Pemeriksa</div>
-                                    <div class="font-bold text-gray-900 truncate">
-                                        @if($r->pencatat)
-                                            <span class="text-rose-700">{{ $r->pencatat->nama_gelar }}</span>
-                                        @else
-                                            <span class="text-gray-400 italic">Belum tercatat</span>
-                                        @endif
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- 3. Petugas Farmasi & Penyerahan Obat -->
-                            <div class="flex items-center gap-2.5">
-                                <div class="size-8 rounded-lg {{ $r->petugasFarmasi ? 'bg-teal-50 text-teal-600 border border-teal-200' : 'bg-gray-100 text-gray-400 border border-gray-200' }} flex items-center justify-center shrink-0">
-                                    <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                                    </svg>
-                                </div>
-                                <div class="min-w-0">
-                                    <div class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Penyerahan Obat (Farmasi)</div>
-                                    <div class="font-semibold text-gray-800 truncate">
-                                        @if($r->petugasFarmasi)
-                                            <span class="text-teal-700 font-bold">{{ $r->petugasFarmasi->nama }}</span>
-                                            @if($r->waktu_diberikan)
-                                                <span class="text-[10px] text-gray-500 font-normal">• {{ \Carbon\Carbon::parse($r->waktu_diberikan)->translatedFormat('d M Y, H:i') }}</span>
-                                            @endif
-                                        @elseif($r->status_farmasi === 'sudah')
-                                            <span class="text-teal-700 font-semibold">Telah Diserahkan</span>
-                                        @elseif($r->obatPrb->count() > 0)
-                                            <span class="text-amber-600 font-medium italic">Menunggu Penyerahan di Farmasi</span>
-                                        @else
-                                            <span class="text-gray-400 italic">Belum Ada Resep</span>
-                                        @endif
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" @click="clearSelection()" class="py-1 px-2.5 rounded-lg text-xs font-medium bg-white text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors">
+                            Batal
+                        </button>
+                        <button type="button" @click="bulkDeleteModalOpen = true" class="py-1 px-3 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700 transition-colors">
+                            Hapus Terpilih (<span x-text="selectedIds.length"></span>)
+                        </button>
                     </div>
-                    
-                    <div class="mt-3 bg-gray-50 border border-gray-200 rounded-xl p-3.5">
-                        <div class="flex items-center justify-between mb-2.5">
-                            <span class="text-xs text-gray-500 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                                <svg class="size-3.5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                                Resep Obat ({{ $r->obatPrb->count() }} item)
-                            </span>
-                            @if($r->obatPrb->count() > 0 && $r->obatPrb->sum('jumlah_obat') > 0)
-                                <span class="text-[11px] font-semibold text-blue-700 bg-blue-100/70 px-2 py-0.5 rounded-md">
-                                    Total: {{ $r->obatPrb->sum('jumlah_obat') }} butir/unit
-                                </span>
-                            @endif
-                        </div>
-
-                        @if($r->obatPrb->count() > 0)
-                            <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-                                <table class="min-w-full divide-y divide-gray-200 text-left text-xs">
-                                    <thead class="bg-gray-50/80 text-gray-500 font-semibold uppercase text-[10px] tracking-wider">
-                                        <tr>
-                                            <th class="py-2 px-2.5 text-center w-8">No</th>
-                                            <th class="py-2 px-2.5 w-16">Kode</th>
-                                            <th class="py-2 px-3">Nama Obat</th>
-                                            <th class="py-2 px-2.5 w-28 whitespace-nowrap">Signa (Aturan)</th>
-                                            <th class="py-2 px-2 text-center w-16">Hari</th>
-                                            <th class="py-2 px-2.5 text-center w-24">Qty</th>
-                                            {{-- <th class="py-2 px-3 whitespace-nowrap">Waktu Minum</th> --}}
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-gray-100">
-                                        @foreach($r->obatPrb as $idx => $obat)
-                                            <tr class="hover:bg-slate-50/50">
-                                                <td class="py-2 px-2.5 text-center text-gray-400 font-mono">{{ $idx + 1 }}.</td>
-                                                <td class="py-2 px-2.5">
-                                                    <span class="font-bold text-[9.5px] font-mono px-1.5 py-0.2 rounded {{ $obat->kategori == 'prb' ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200' }}">
-                                                        {{ $obat->kategori == 'prb' ? '(PRB)' : '(NON)' }}
-                                                    </span>
-                                                </td>
-                                                <td class="py-2 px-3 font-semibold text-gray-900">
-                                                    {{ $obat->nama_obat }}
-                                                </td>
-                                                <td class="py-2 px-2.5 font-mono text-gray-700">
-                                                    {{ $obat->signa ?? '-' }}
-                                                </td>
-                                                <td class="py-2 px-2 text-center text-gray-600">
-                                                    {{ $obat->jumlah_hari ? $obat->jumlah_hari . ' hr' : '-' }}
-                                                </td>
-                                                <td class="py-2 px-2.5 text-center">
-                                                    <span class="font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200/60 text-[11px]">
-                                                        {{ $obat->jumlah_obat ?? '-' }} butir
-                                                    </span>
-                                                </td>
-                                                {{-- <td class="py-2 px-3 text-gray-600 text-[11px]">
-                                                    {{ $obat->aturan_minum ?? '-' }}
-                                                </td> --}}
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        @else
-                            <p class="text-xs text-gray-500 italic">Belum ada rincian obat yang dicatat.</p>
-                        @endif
-                    </div>
-                    @endif
                 </div>
-                @empty
-                <div class="ms-6 mb-4">
+            @endif
+
+            <!-- Tabel Bersih 6 Kolom (detail lengkap di pop-up Detail) -->
+            @if($riwayat->isNotEmpty())
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 text-left text-xs">
+                        <thead class="bg-gray-50 text-[10.5px] font-bold uppercase tracking-wider text-gray-500">
+                            <tr>
+                                @if($isPureAdmin)
+                                    <th class="py-3 ps-4 pe-1 w-10">
+                                        <input type="checkbox"
+                                               :checked="isAllVisibleSelected"
+                                               @change="toggleSelectAll()"
+                                               class="size-4 rounded border-gray-300 text-red-600 focus:ring-red-500 cursor-pointer"
+                                               title="Pilih semua baris yang tampil">
+                                    </th>
+                                @endif
+                                <th class="py-3 px-4 whitespace-nowrap">Kunjungan Sebelumnya</th>
+                                <th class="py-3 px-4 whitespace-nowrap">Tgl Diambil</th>
+                                <th class="py-3 px-4 whitespace-nowrap">Jatuh Tempo</th>
+                                <th class="py-3 px-4 whitespace-nowrap">Diagnosa</th>
+                                <th class="py-3 px-4 text-center whitespace-nowrap">Obat</th>
+                                <th class="py-3 px-4 whitespace-nowrap">Status</th>
+                                <th class="py-3 px-4 text-right whitespace-nowrap">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 bg-white">
+                            @foreach($riwayat as $r)
+                                @php
+                                    $isPending = $r->obatPrb->count() === 0 && empty($r->tanggal_diambil);
+                                    $rowYear = ($r->tanggal_diambil ?: $r->tanggal_jatuh_tempo)
+                                        ? \Carbon\Carbon::parse($r->tanggal_diambil ?: $r->tanggal_jatuh_tempo)->format('Y')
+                                        : '';
+                                    $tglDiambilLabel = $r->tanggal_diambil
+                                        ? \Carbon\Carbon::parse($r->tanggal_diambil)->translatedFormat('d M Y')
+                                        : 'Belum Diambil';
+                                    $tglJatuhTempoLabel = $r->tanggal_jatuh_tempo
+                                        ? \Carbon\Carbon::parse($r->tanggal_jatuh_tempo)->translatedFormat('d M Y')
+                                        : '-';
+                                    $badgeFarmasi = $r->obatPrb->count() > 0 ? $r->status_farmasi_badge : null;
+
+                                    $statusRaw = (string) ($r->status['label'] ?? '');
+                                    $statusShort = match (true) {
+                                        str_contains($statusRaw, 'Tepat Waktu') => 'Tepat Waktu',
+                                        preg_match('/Terlambat\s+(\d+)\s+Hari/i', $statusRaw, $m) === 1 => 'Terlambat ' . $m[1] . ' hr',
+                                        $statusRaw !== '' => $statusRaw,
+                                        default => '-',
+                                    };
+
+                                    $farmasiShort = match ($r->status_farmasi) {
+                                        'sudah' => ['label' => 'Lengkap', 'class' => 'text-emerald-700'],
+                                        'tidak_lengkap' => ['label' => 'Tidak Lengkap', 'class' => 'text-amber-700'],
+                                        default => ['label' => 'Menunggu', 'class' => 'text-gray-500'],
+                                    };
+
+                                    $rDoctor = $r->pencatat ?? auth()->user();
+                                    $rDoctorNamaFormatted = $rDoctor?->nama_gelar ?? 'Dokter Pemeriksa';
+                                    $rDoctorSip = $rDoctor?->sip ?? 'SIP. -';
+
+                                    $obatItems = $r->obatPrb->map(fn ($o) => [
+                                        'nama' => $o->nama_obat,
+                                        'kategori' => $o->kategori,
+                                        'signa' => $o->signa ?: '-',
+                                        'jumlah_hari' => $o->jumlah_hari,
+                                        'jumlah_obat' => $o->jumlah_obat,
+                                        'aturan_minum' => $o->aturan_minum,
+                                    ])->values()->all();
+
+                                    $farmasiNama = $r->petugasFarmasi?->nama;
+                                    $farmasiWaktu = $r->waktu_diberikan
+                                        ? \Carbon\Carbon::parse($r->waktu_diberikan)->translatedFormat('d M Y, H:i')
+                                        : null;
+
+                                    $printPayload = $r->obatPrb->count() > 0 ? [
+                                        'tanggal' => $r->tanggal_diambil ? \Carbon\Carbon::parse($r->tanggal_diambil)->format('d/m/Y') : ($r->tanggal_jatuh_tempo ? \Carbon\Carbon::parse($r->tanggal_jatuh_tempo)->format('d/m/Y') : date('d/m/Y')),
+                                        'dokter' => $rDoctorNamaFormatted,
+                                        'sip' => $rDoctorSip,
+                                        'catatan' => $r->catatan ?? '',
+                                        'obatList' => collect($obatItems)->map(fn ($o) => [
+                                            'nama' => $o['nama'],
+                                            'kategori' => $o['kategori'],
+                                            'signa' => $o['signa'] !== '-' ? $o['signa'] : '1 x 1',
+                                            'jumlah_obat' => $o['jumlah_obat'],
+                                            'aturan_minum' => $o['aturan_minum'],
+                                        ])->values()->all(),
+                                    ] : null;
+
+                                    $prevVisitLabel = $prevVisitMap[$r->id] ?? null;
+
+                                    $detailPayload = [
+                                        'prev_visit' => $prevVisitLabel ?: 'Kunjungan awal',
+                                        'tanggal_diambil' => $tglDiambilLabel,
+                                        'tanggal_jatuh_tempo' => $tglJatuhTempoLabel,
+                                        'kode_diagnosa' => $r->kode_diagnosa,
+                                        'diagnosa' => $r->diagnosa ?: ($prb->diagnosa ?: 'PRB'),
+                                        'status_label' => $r->status['label'] ?? null,
+                                        'status_color' => $r->status['color'] ?? '',
+                                        'dokter' => $r->pencatat?->nama_gelar,
+                                        'farmasi_nama' => $farmasiNama,
+                                        'farmasi_waktu' => $farmasiWaktu,
+                                        'farmasi_status' => $r->status_farmasi,
+                                        'farmasi_badge_label' => $badgeFarmasi['label'] ?? null,
+                                        'farmasi_badge_style' => $badgeFarmasi['style'] ?? '',
+                                        'total_butir' => (int) $r->obatPrb->sum('jumlah_obat'),
+                                        'catatan' => $r->catatan ?? '',
+                                        'obatList' => $obatItems,
+                                        'printPayload' => $printPayload,
+                                    ];
+                                @endphp
+                                <tr x-data="{ modalOpen: false }"
+                                    x-show="isRowVisible({{ $r->id }})"
+                                    @if(! $isPending) @click="openDetail({{ json_encode($detailPayload) }})" @endif
+                                    class="{{ $isPending ? 'bg-amber-50' : 'hover:bg-blue-50/40 cursor-pointer' }} transition-colors"
+                                    @if($isPureAdmin) :class="selectedIds.includes({{ $r->id }}) ? 'bg-red-50/60' : ''" @endif>
+                                    @if($isPureAdmin)
+                                        <td class="py-3 ps-4 pe-1 align-middle w-10" @click.stop>
+                                            <input type="checkbox"
+                                                   value="{{ $r->id }}"
+                                                   :checked="selectedIds.includes({{ $r->id }})"
+                                                   @change="toggleSelect({{ $r->id }})"
+                                                   class="size-4 rounded border-gray-300 text-red-600 focus:ring-red-500 cursor-pointer"
+                                                   aria-label="Pilih riwayat {{ $tglDiambilLabel }}">
+                                        </td>
+                                    @endif
+                                    <!-- 1. Kunjungan Sebelumnya -->
+                                    <td class="py-3 px-4 align-middle whitespace-nowrap text-gray-600">
+                                        @if($prevVisitLabel)
+                                            <span>{{ $prevVisitLabel }}</span>
+                                        @else
+                                            <span class="text-gray-400">&mdash;</span>
+                                        @endif
+                                    </td>
+
+                                    <!-- 2. Tgl Diambil -->
+                                    <td class="py-3 px-4 align-middle whitespace-nowrap">
+                                        @if($isPending)
+                                            <span class="text-amber-800 font-medium">Belum Diambil</span>
+                                        @else
+                                            <span class="font-semibold text-gray-900">{{ $tglDiambilLabel }}</span>
+                                        @endif
+                                    </td>
+
+                                    <!-- 3. Jatuh Tempo -->
+                                    <td class="py-3 px-4 align-middle whitespace-nowrap">
+                                        <span class="{{ $isPending ? 'font-bold text-amber-800' : 'text-gray-600' }}">{{ $tglJatuhTempoLabel }}</span>
+                                    </td>
+
+                                    <!-- 4. Diagnosa -->
+                                    <td class="py-3 px-4 align-middle max-w-xs" title="{{ $r->diagnosa ?: ($prb->diagnosa ?: 'PRB') }}">
+                                        <div class="truncate text-gray-800">
+                                            @if($r->kode_diagnosa)
+                                                <span class="font-mono font-bold text-teal-800">{{ $r->kode_diagnosa }}</span>
+                                                <span class="text-gray-300 mx-1">&middot;</span>
+                                            @endif
+                                            <span>{{ $r->diagnosa ?: ($prb->diagnosa ?: 'PRB') }}</span>
+                                        </div>
+                                    </td>
+
+                                    <!-- 5. Obat -->
+                                    <td class="py-3 px-4 align-middle text-center whitespace-nowrap">
+                                        @if($isPending)
+                                            <span class="text-gray-400">&mdash;</span>
+                                        @else
+                                            <span class="font-medium text-gray-800">{{ $r->obatPrb->count() }}</span>
+                                        @endif
+                                    </td>
+
+                                    <!-- 5. Status -->
+                                    <td class="py-3 px-4 align-middle whitespace-nowrap">
+                                        <div class="flex items-center gap-2">
+                                            @if($r->status)
+                                                <span class="{{ $r->status['color'] }} text-[10.5px] font-semibold px-2 py-0.5 rounded">{{ $statusShort }}</span>
+                                            @endif
+                                            @if(! $isPending && $r->obatPrb->count() > 0)
+                                                <span class="text-[11px] font-medium {{ $farmasiShort['class'] }}">• {{ $farmasiShort['label'] }}</span>
+                                            @endif
+                                        </div>
+                                    </td>
+
+                                    <!-- 6. Aksi -->
+                                    <td class="py-3 px-4 align-middle text-right whitespace-nowrap" @click.stop>
+                                        <div class="inline-flex items-center justify-end gap-1">
+                                            @if($printPayload)
+                                                <button type="button"
+                                                    @click="bukaModalCetakRiwayat({{ json_encode($printPayload) }})"
+                                                    class="p-1.5 rounded-lg text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition-colors"
+                                                    title="Cetak Resep">
+                                                    <svg class="size-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                                                    </svg>
+                                                </button>
+                                            @endif
+
+                                            @if(auth()->user()?->canEditHapusRiwayat($r) && (! $isPending || auth()->user()?->isAdmin()))
+                                                <a href="{{ route('admin.prb.riwayat.edit', $r->id) }}" class="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors" title="Edit">
+                                                    <svg class="size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                                </a>
+                                                <button type="button" @click="modalOpen = true" class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Hapus">
+                                                    <svg class="size-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                                                </button>
+                                            @endif
+                                        </div>
+
+                                        @if(auth()->user()?->canEditHapusRiwayat($r) && (! $isPending || auth()->user()?->isAdmin()))
+                                            <template x-teleport="body">
+                                                <div x-show="modalOpen" class="fixed inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true" style="display: none; z-index: 9999;">
+                                                    <div class="fixed inset-0 transition-opacity" aria-hidden="true" style="background-color: rgba(0,0,0,0.5);"></div>
+                                                    <div class="fixed" style="top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%; max-width: 32rem; padding: 1rem; z-index: 10000;">
+                                                        <div x-show="modalOpen"
+                                                             x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
+                                                             class="w-full text-left overflow-hidden shadow-xl transform transition-all" style="background-color: #ffffff; border-radius: 0.75rem;">
+                                                            <div class="p-6 sm:p-10 text-center">
+                                                                <span class="mb-4 inline-flex justify-center items-center size-[62px] rounded-full border-4" style="border-color: #fef2f2; background-color: #fee2e2; color: #ef4444;">
+                                                                    <svg class="size-6" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                                                        <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                                                                    </svg>
+                                                                </span>
+                                                                <h3 class="mb-2 text-xl font-bold" style="color: #1f2937;">Hapus Riwayat / Jadwal Pengambilan?</h3>
+                                                                <p class="text-sm whitespace-normal" style="color: #6b7280;">Tindakan ini tidak dapat dibatalkan. Riwayat atau jadwal pengambilan obat ini akan dihapus dari sistem.</p>
+                                                                <div class="mt-6 flex justify-center gap-x-4">
+                                                                    <button type="button" @click="modalOpen = false" class="py-2.5 px-4 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border shadow-sm transition-colors" style="background-color: #ffffff; border-color: #e5e7eb; color: #1f2937;">Batal</button>
+                                                                    <form action="{{ route('admin.prb.riwayat.destroy', $r->id) }}" method="POST" class="inline">
+                                                                        @csrf
+                                                                        @method('DELETE')
+                                                                        <button type="submit" class="py-2.5 px-4 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent transition-colors" style="background-color: #dc2626; color: #ffffff;">Ya, Hapus</button>
+                                                                    </form>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                            <tr x-show="filteredIds.length === 0" style="display: none;">
+                                <td colspan="{{ $isPureAdmin ? 8 : 7 }}" class="py-8 text-center text-xs text-gray-500 italic">
+                                    Tidak ada riwayat kunjungan pada filter yang dipilih.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination Footer -->
+                <div class="px-5 py-3 bg-gray-50 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-gray-600">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center gap-1.5">
+                            <span>Tampilkan</span>
+                            <select x-model.number="perPage" aria-label="Jumlah baris per halaman"
+                                    class="py-1 px-2 text-xs font-semibold rounded-lg border border-gray-200 bg-white text-gray-700 focus:border-blue-500 focus:ring-blue-500">
+                                <option value="10">10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                            <span>baris</span>
+                        </div>
+                        <span class="text-gray-300">|</span>
+                        <span>
+                            Menampilkan <strong class="text-gray-800" x-text="pageStart"></strong>&ndash;<strong class="text-gray-800" x-text="pageEnd"></strong>
+                            dari <strong class="text-gray-800" x-text="filteredIds.length"></strong> data
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 self-end sm:self-auto">
+                        <button type="button"
+                                @click="prevPage()"
+                                :disabled="currentPage <= 1"
+                                :class="currentPage <= 1 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100'"
+                                class="py-1.5 px-3 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium transition-colors">
+                            Sebelumnya
+                        </button>
+                        <span class="px-2.5 text-gray-700 font-medium">
+                            Hal <strong x-text="currentPage"></strong> / <strong x-text="totalPages"></strong>
+                        </span>
+                        <button type="button"
+                                @click="nextPage()"
+                                :disabled="currentPage >= totalPages"
+                                :class="currentPage >= totalPages ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100'"
+                                class="py-1.5 px-3 rounded-lg border border-gray-200 bg-white text-gray-700 font-medium transition-colors">
+                            Berikutnya
+                        </button>
+                    </div>
+                </div>
+            @else
+                <div class="py-10 text-center">
                     <p class="text-sm text-gray-500 italic">Belum ada riwayat pengambilan obat.</p>
                 </div>
-                @endforelse
-            </div>
+            @endif
         </div>
+
+        <!-- Modal Detail Kunjungan & Rincian Obat -->
+        @if($isPureAdmin && $riwayat->isNotEmpty())
+            <template x-teleport="body">
+                <div x-show="bulkDeleteModalOpen"
+                     @keydown.escape.window="bulkDeleteModalOpen = false"
+                     class="fixed inset-0 overflow-y-auto"
+                     role="dialog"
+                     aria-modal="true"
+                     style="display: none; z-index: 9999;">
+                    <div class="fixed inset-0 transition-opacity" aria-hidden="true" style="background-color: rgba(0,0,0,0.5);"></div>
+                    <div class="fixed" style="top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%; max-width: 30rem; padding: 1rem; z-index: 10000;">
+                        <div x-show="bulkDeleteModalOpen"
+                             @click.outside="bulkDeleteModalOpen = false"
+                             x-transition:enter="ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+                             x-transition:leave="ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
+                             class="w-full text-center overflow-hidden shadow-xl bg-white rounded-xl p-6 sm:p-8">
+                            <span class="mb-4 inline-flex justify-center items-center size-14 rounded-full border-4" style="border-color: #fef2f2; background-color: #fee2e2; color: #ef4444;">
+                                <svg class="size-6" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                                </svg>
+                            </span>
+                            <h3 class="mb-2 text-lg font-bold text-gray-800">
+                                Hapus <span x-text="selectedIds.length"></span> Riwayat Terpilih?
+                            </h3>
+                            <p class="text-sm text-gray-500">
+                                Tindakan ini tidak dapat dibatalkan. Hanya baris yang Anda centang yang akan dihapus beserta rincian obatnya.
+                            </p>
+                            <form action="{{ route('admin.prb.riwayat.bulk-destroy', $prb->id) }}" method="POST" class="mt-6 flex justify-center gap-3">
+                                @csrf
+                                @method('DELETE')
+                                <template x-for="id in selectedIds" :key="id">
+                                    <input type="hidden" name="ids[]" :value="id">
+                                </template>
+                                <button type="button" @click="bulkDeleteModalOpen = false" class="py-2 px-4 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50">
+                                    Batal
+                                </button>
+                                <button type="submit" class="py-2 px-4 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700">
+                                    Ya, Hapus (<span x-text="selectedIds.length"></span>)
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        @endif
+
+        <template x-teleport="body">
+            <div x-show="detailModalOpen"
+                 @keydown.escape.window="closeDetail()"
+                 style="display: none; position: fixed; inset: 0; z-index: 9998; background: rgba(15, 23, 42, 0.6);"
+                 class="flex items-center justify-center p-3 sm:p-4 overflow-y-auto no-print">
+                <div @click.outside="closeDetail()"
+                     x-show="detailModalOpen"
+                     x-transition:enter="ease-out duration-200"
+                     x-transition:enter-start="opacity-0 scale-95"
+                     x-transition:enter-end="opacity-100 scale-100"
+                     x-transition:leave="ease-in duration-150"
+                     x-transition:leave-start="opacity-100 scale-100"
+                     x-transition:leave-end="opacity-0 scale-95"
+                     class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl overflow-hidden text-left">
+
+                    <!-- Header Modal -->
+                    <div class="px-5 py-3.5 bg-slate-50 border-b border-gray-200 flex items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-2 min-w-0" x-show="detailData">
+                            <h3 class="text-sm font-bold text-gray-900">Detail Kunjungan</h3>
+                            <span class="text-gray-300">|</span>
+                            <span class="text-xs font-medium text-teal-800">
+                                <span class="font-mono font-bold" x-show="detailData?.kode_diagnosa" x-text="detailData?.kode_diagnosa + ' · '"></span>
+                                <span x-text="detailData?.diagnosa"></span>
+                            </span>
+                            <span x-show="detailData?.status_label"
+                                  :class="detailData?.status_color"
+                                  class="text-[10.5px] font-semibold px-2 py-0.5 rounded"
+                                  x-text="detailData?.status_label"></span>
+                        </div>
+                        <button type="button" @click="closeDetail()" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-200 transition-colors shrink-0" title="Tutup">
+                            <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+
+                    <!-- Body Modal -->
+                    <div class="p-5 space-y-4 max-h-[70vh] overflow-y-auto" x-show="detailData">
+                        <!-- Ringkasan Info (setiap informasi tampil 1x saja) -->
+                        <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 text-xs pb-3 border-b border-gray-100">
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Sebelumnya</div>
+                                <div class="font-medium text-gray-700 mt-0.5" x-text="detailData?.prev_visit || 'Kunjungan awal'"></div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Tgl Diambil</div>
+                                <div class="font-semibold text-gray-900 mt-0.5" x-text="detailData?.tanggal_diambil"></div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Jatuh Tempo</div>
+                                <div class="font-medium text-gray-700 mt-0.5" x-text="detailData?.tanggal_jatuh_tempo || '-'"></div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Dokter</div>
+                                <div class="font-semibold text-rose-700 mt-0.5" x-text="detailData?.dokter || 'Belum tercatat'"></div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Farmasi</div>
+                                <div class="mt-0.5">
+                                    <template x-if="detailData?.farmasi_nama">
+                                        <div>
+                                            <span class="font-semibold text-teal-700" x-text="detailData.farmasi_nama"></span>
+                                            <span class="block text-[10.5px] text-gray-400" x-show="detailData.farmasi_waktu" x-text="detailData.farmasi_waktu"></span>
+                                        </div>
+                                    </template>
+                                    <template x-if="!detailData?.farmasi_nama && detailData?.farmasi_status === 'sudah'">
+                                        <span class="font-semibold text-teal-700">Telah Diserahkan</span>
+                                    </template>
+                                    <template x-if="!detailData?.farmasi_nama && detailData?.farmasi_status !== 'sudah'">
+                                        <span class="text-gray-500">Menunggu</span>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tabel Lengkap Obat -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500"
+                                      x-text="'Resep Obat (' + (detailData?.obatList?.length || 0) + ' item)'"></span>
+                                <span class="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200"
+                                      x-show="detailData?.total_butir > 0"
+                                      x-text="'Total: ' + detailData.total_butir + ' butir/unit'"></span>
+                            </div>
+
+                            <template x-if="detailData?.obatList?.length > 0">
+                                <div class="border border-gray-200 rounded-lg overflow-x-auto">
+                                    <table class="min-w-full divide-y divide-gray-200 text-left text-xs">
+                                        <thead class="bg-gray-50 text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                                            <tr>
+                                                <th class="py-2 px-2.5 text-center w-8">No</th>
+                                                <th class="py-2 px-2 w-16">Kode</th>
+                                                <th class="py-2 px-2.5">Nama Obat</th>
+                                                <th class="py-2 px-2.5 w-24">Signa</th>
+                                                <th class="py-2 px-2 text-center w-16">Hari</th>
+                                                <th class="py-2 px-2.5 text-right w-24">Qty</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100 bg-white">
+                                            <template x-for="(obat, idx) in detailData.obatList" :key="idx">
+                                                <tr>
+                                                    <td class="py-2 px-2.5 text-center text-gray-400 font-mono" x-text="(idx + 1) + '.'"></td>
+                                                    <td class="py-2 px-2">
+                                                        <span class="font-bold text-[9.5px] font-mono px-1.5 py-0.5 rounded border"
+                                                              :class="obat.kategori === 'prb' ? 'bg-teal-50 text-teal-700 border-teal-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200'"
+                                                              x-text="obat.kategori === 'prb' ? '(PRB)' : '(NON)'"></span>
+                                                    </td>
+                                                    <td class="py-2 px-2.5 font-semibold text-gray-900" x-text="obat.nama"></td>
+                                                    <td class="py-2 px-2.5 font-mono text-gray-700" x-text="obat.signa || '-'"></td>
+                                                    <td class="py-2 px-2 text-center text-gray-600" x-text="obat.jumlah_hari ? obat.jumlah_hari + ' hr' : '-'"></td>
+                                                    <td class="py-2 px-2.5 text-right font-bold text-blue-700" x-text="(obat.jumlah_obat || '-') + ' butir'"></td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </template>
+
+                            <template x-if="!detailData?.obatList?.length">
+                                <p class="text-xs text-gray-500 italic py-2">Belum ada rincian obat yang dicatat.</p>
+                            </template>
+                        </div>
+
+                        <!-- Catatan Dokter (jika ada) -->
+                        <div class="p-3 rounded-lg bg-slate-50 border border-gray-200 text-xs" x-show="detailData?.catatan && detailData.catatan.trim()">
+                            <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Catatan Kunjungan</span>
+                            <p class="text-gray-700 whitespace-pre-line" x-text="detailData?.catatan"></p>
+                        </div>
+                    </div>
+
+                    <!-- Footer Modal -->
+                    <div class="px-5 py-3 bg-gray-50 border-t border-gray-200 flex items-center justify-end gap-2">
+                        <button type="button" @click="closeDetail()" class="py-2 px-4 text-xs font-semibold rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 transition-colors">
+                            Tutup
+                        </button>
+                        <button type="button"
+                                x-show="detailData?.printPayload"
+                                @click="const p = detailData?.printPayload; closeDetail(); if (p) bukaModalCetakRiwayat(p);"
+                                class="py-2 px-4 inline-flex items-center gap-1.5 text-xs font-bold rounded-lg bg-sky-600 hover:bg-sky-700 text-white transition-colors">
+                            <svg class="size-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                            </svg>
+                            <span>Cetak Resep</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </template>
     </div>
 </div>
 </div> <!-- End .no-print -->

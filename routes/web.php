@@ -159,6 +159,7 @@ Route::middleware(['auth', 'role:admin,petugas'])->prefix('admin')->group(functi
             // Hapus Pasien PRB & Toggle Izin Darurat Ambil Awal - Khusus Admin
             Route::middleware('role:admin')->group(function () {
                 Route::put('/{id}/toggle-early-pickup', [PasienPrbController::class, 'toggleEarlyPickup'])->name('admin.prb.toggle-early-pickup');
+                Route::delete('/{id}/riwayat/bulk-destroy', [PasienPrbController::class, 'bulkDestroyRiwayat'])->name('admin.prb.riwayat.bulk-destroy');
                 Route::delete('/{id}', [PasienPrbController::class, 'destroy'])->name('admin.prb.destroy');
             });
             // Riwayat Pengambilan Obat (Catat, Edit, Hapus) - Khusus Dokter & Admin

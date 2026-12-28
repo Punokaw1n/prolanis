@@ -926,6 +926,62 @@ class PasienPrbController extends Controller
         return redirect()->route('admin.prb.show', $pasien_prb_id)->with('success', $successMessage);
     }
 
+    /**
+     * Hapus beberapa riwayat / jadwal kunjungan PRB sekaligus (Khusus Admin murni)
+     */
+    public function bulkDestroyRiwayat(Request $request, $id)
+    {
+        if (! auth()->user()?->isAdmin() || auth()->user()?->isDokter()) {
+            abort(403, 'Akses ditolak. Hanya Administrator yang berhak menghapus beberapa riwayat sekaligus.');
+        }
+
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer',
+        ], [
+            'ids.required' => 'Pilih minimal 1 riwayat kunjungan yang ingin dihapus.',
+            'ids.min' => 'Pilih minimal 1 riwayat kunjungan yang ingin dihapus.',
+        ]);
+
+        $prb = PasienPrb::with('pasien')->findOrFail($id);
+
+        $rows = RiwayatPengambilanObatPrb::with('obatPrb')
+            ->where('pasien_prb_id', $prb->id)
+            ->whereIn('id', $validated['ids'])
+            ->get();
+
+        if ($rows->isEmpty()) {
+            return redirect()->route('admin.prb.show', $prb->id)
+                ->with('error', 'Tidak ada riwayat kunjungan yang valid untuk dihapus.');
+        }
+
+        $deletedDetails = [];
+        \DB::transaction(function () use ($rows, &$deletedDetails): void {
+            foreach ($rows as $row) {
+                $tglLabel = $row->tanggal_diambil
+                    ? $row->tanggal_diambil->translatedFormat('d M Y')
+                    : ($row->tanggal_jatuh_tempo ? 'JT '.$row->tanggal_jatuh_tempo->translatedFormat('d M Y') : '-');
+                $diagLabel = $row->diagnosa_lengkap ?? 'PRB';
+                $deletedDetails[] = "{$tglLabel} ({$diagLabel})";
+
+                $row->obatPrb()->delete();
+                $row->delete();
+            }
+        });
+
+        $count = count($deletedDetails);
+        $namaPasien = $prb->pasien?->nama ?? 'Pasien';
+        $detailText = implode(', ', $deletedDetails);
+
+        LogAktivitas::catat(
+            'HAPUS_RESEP_PRB',
+            "Menghapus massal {$count} riwayat/jadwal kunjungan PRB pasien {$namaPasien}: {$detailText}"
+        );
+
+        return redirect()->route('admin.prb.show', $prb->id)
+            ->with('success', "{$count} riwayat kunjungan berhasil dihapus.");
+    }
+
     private function normalizePhoneNumber($phone)
     {
         if (empty($phone)) {

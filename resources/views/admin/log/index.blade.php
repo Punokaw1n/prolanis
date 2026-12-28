@@ -276,9 +276,7 @@
                         </td>
 
                         <!-- Deskripsi -->
-                        <td class="px-5 py-3.5 text-xs text-gray-800 whitespace-pre-line leading-relaxed max-w-xl">
-                            {{ $log->deskripsi }}
-                        </td>
+                        <td class="px-5 py-3.5 text-xs text-gray-800 whitespace-pre-line leading-relaxed max-w-xl">{!! $log->deskripsi_html ?? e($log->deskripsi) !!}</td>
 
                         <!-- IP Address -->
                         <td class="px-5 py-3.5 whitespace-nowrap text-xs text-gray-500 font-mono">

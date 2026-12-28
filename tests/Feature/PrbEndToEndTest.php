@@ -461,4 +461,114 @@ class PrbEndToEndTest extends TestCase
             ->assertSee('Pilih Kategori Obat yang Dicetak')
             ->assertSee('cetakFilter: "all"', false);
     }
+
+    public function test_only_pure_admin_can_bulk_delete_selected_prb_history_rows(): void
+    {
+        $dokter = Pengguna::create([
+            'nama' => 'dr. Bukan Admin Bulk',
+            'nik' => '3507111188880001',
+            'password' => Hash::make('password123'),
+            'peran' => 'petugas',
+            'jabatan' => 'Dokter Umum',
+            'is_active' => true,
+        ]);
+
+        $pasien = Pasien::create([
+            'nik' => '3507333388880001',
+            'nama' => 'Pasien Uji Bulk Delete',
+            'tanggal_lahir' => '1970-01-01',
+            'no_hp' => '081234567894',
+            'status_keaktifan' => 'aktif',
+        ]);
+
+        $pasienPrb = PasienPrb::create([
+            'pasien_id' => $pasien->id,
+            'status_keaktifan' => 'aktif',
+            'kode_diagnosa' => 'E11',
+            'diagnosa' => 'Diabetes Melitus',
+            'tanggal_terdaftar' => '2026-08-01',
+        ]);
+
+        $row1 = RiwayatPengambilanObatPrb::create([
+            'pasien_prb_id' => $pasienPrb->id,
+            'tanggal_jatuh_tempo' => '2026-09-01',
+            'tanggal_diambil' => '2026-09-01',
+            'kode_diagnosa' => 'E11',
+            'diagnosa' => 'Diabetes Melitus',
+            'sumber' => 'manual',
+            'dicatat_oleh' => $this->admin->id,
+        ]);
+        $row2 = RiwayatPengambilanObatPrb::create([
+            'pasien_prb_id' => $pasienPrb->id,
+            'tanggal_jatuh_tempo' => '2026-10-01',
+            'tanggal_diambil' => '2026-10-01',
+            'kode_diagnosa' => 'E11',
+            'diagnosa' => 'Diabetes Melitus',
+            'sumber' => 'manual',
+            'dicatat_oleh' => $this->admin->id,
+        ]);
+        $rowKeep = RiwayatPengambilanObatPrb::create([
+            'pasien_prb_id' => $pasienPrb->id,
+            'tanggal_jatuh_tempo' => '2026-11-01',
+            'tanggal_diambil' => null,
+            'kode_diagnosa' => 'E11',
+            'diagnosa' => 'Diabetes Melitus',
+            'sumber' => 'manual',
+            'dicatat_oleh' => $this->admin->id,
+        ]);
+
+        // Pasien lain (tidak boleh ikut terhapus meski ID dikirim)
+        $otherPasien = Pasien::create([
+            'nik' => '3507444488880002',
+            'nama' => 'Pasien Lain',
+            'tanggal_lahir' => '1972-02-02',
+            'no_hp' => '081234567895',
+            'status_keaktifan' => 'aktif',
+        ]);
+        $otherPrb = PasienPrb::create([
+            'pasien_id' => $otherPasien->id,
+            'status_keaktifan' => 'aktif',
+            'kode_diagnosa' => 'I10',
+            'diagnosa' => 'Hipertensi',
+            'tanggal_terdaftar' => '2026-08-01',
+        ]);
+        $otherRow = RiwayatPengambilanObatPrb::create([
+            'pasien_prb_id' => $otherPrb->id,
+            'tanggal_jatuh_tempo' => '2026-10-01',
+            'tanggal_diambil' => '2026-10-01',
+            'kode_diagnosa' => 'I10',
+            'diagnosa' => 'Hipertensi',
+            'sumber' => 'manual',
+            'dicatat_oleh' => $this->admin->id,
+        ]);
+
+        // Dokter tidak melihat ceklis dan ditolak 403
+        $this->actingAs($dokter)
+            ->get(route('admin.prb.show', $pasienPrb->id))
+            ->assertOk()
+            ->assertDontSee('Hapus Terpilih');
+
+        $this->actingAs($dokter)
+            ->delete(route('admin.prb.riwayat.bulk-destroy', $pasienPrb->id), ['ids' => [$row1->id]])
+            ->assertForbidden();
+
+        // Admin murni melihat ceklis dan hanya menghapus baris yang dipilih pada pasien tersebut
+        $this->actingAs($this->admin)
+            ->get(route('admin.prb.show', $pasienPrb->id))
+            ->assertOk()
+            ->assertSee('Hapus Terpilih');
+
+        $response = $this->actingAs($this->admin)->delete(
+            route('admin.prb.riwayat.bulk-destroy', $pasienPrb->id),
+            ['ids' => [$row1->id, $row2->id, $otherRow->id]]
+        );
+
+        $response->assertRedirect(route('admin.prb.show', $pasienPrb->id));
+        $response->assertSessionHas('success', '2 riwayat kunjungan berhasil dihapus.');
+
+        $this->assertDatabaseMissing('riwayat_pengambilan_obat_prbs', ['id' => $row1->id]);
+        $this->assertDatabaseMissing('riwayat_pengambilan_obat_prbs', ['id' => $row2->id]);
+        $this->assertDatabaseHas('riwayat_pengambilan_obat_prbs', ['id' => $rowKeep->id]);
+        $this->assertDatabaseHas('riwayat_pengambilan_obat_prbs', ['id' => $otherRow->id]);
+    }
 }

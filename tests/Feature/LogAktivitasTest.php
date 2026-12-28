@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\LogAktivitas;
+use App\Models\Pasien;
+use App\Models\PasienPrb;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -267,5 +269,70 @@ class LogAktivitasTest extends TestCase
 
         $response->assertOk();
         $this->assertStringContainsString('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $response->headers->get('Content-Type'));
+    }
+
+    public function test_log_aktivitas_links_patient_names_to_detail_pages(): void
+    {
+        $pasienPrbOwner = Pasien::create([
+            'nik' => '3578000011112222',
+            'nama' => 'Budi Link PRB',
+            'tanggal_lahir' => '1968-05-05',
+            'no_hp' => '081234567890',
+            'status_keaktifan' => 'aktif',
+        ]);
+        $prb = PasienPrb::create([
+            'pasien_id' => $pasienPrbOwner->id,
+            'status_keaktifan' => 'aktif',
+            'kode_diagnosa' => 'I10',
+            'diagnosa' => 'Hipertensi',
+            'tanggal_terdaftar' => '2026-12-01',
+        ]);
+
+        $pasienUmum = Pasien::create([
+            'nik' => '3578000011113333',
+            'nama' => 'Siti Link Umum',
+            'tanggal_lahir' => '1975-06-06',
+            'no_hp' => '081234567891',
+            'status_keaktifan' => 'aktif',
+        ]);
+
+        LogAktivitas::create([
+            'user_id' => $this->admin->id,
+            'aksi' => 'CATAT_RESEP_PRB',
+            'deskripsi' => 'Mencatat resep obat (Hipertensi) untuk pasien Budi Link PRB oleh dr. Dewi pada kunjungan 28 Des 2026 (1 jenis obat):',
+        ]);
+
+        LogAktivitas::create([
+            'user_id' => $this->admin->id,
+            'aksi' => 'HAPUS_RESEP_PRB',
+            'deskripsi' => 'Menghapus massal 2 riwayat/jadwal kunjungan PRB pasien Budi Link PRB: 28 Des 2026 (I10 - Hipertensi)',
+        ]);
+
+        LogAktivitas::create([
+            'user_id' => $this->admin->id,
+            'aksi' => 'UPDATE_PASIEN',
+            'deskripsi' => 'Memperbarui profil pasien Siti Link Umum (NIK: 3578000011113333) oleh Admin Test',
+        ]);
+
+        LogAktivitas::create([
+            'user_id' => $this->admin->id,
+            'aksi' => 'HAPUS_PASIEN_PRB',
+            'deskripsi' => 'Menghapus data pasien PRB Budi Link PRB (NIK: 3578000011112222)',
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('admin.log.index'));
+        $response->assertOk();
+
+        $expectedPrbLink = '<a href="'.e(route('admin.prb.show', $prb->id)).'" class="font-semibold text-blue-600 hover:underline">Budi Link PRB</a>';
+        $expectedUmumLink = '<a href="'.e(route('admin.pasien.show', $pasienUmum->id)).'" class="font-semibold text-blue-600 hover:underline">Siti Link Umum</a>';
+
+        $response->assertSee($expectedPrbLink, false);
+        $response->assertSee($expectedUmumLink, false);
+
+        // Pastikan aksi HAPUS_PASIEN_PRB tidak dijadikan link agar tidak membingungkan
+        $logs = $response->viewData('logs');
+        $hapusPasienLog = $logs->firstWhere('aksi', 'HAPUS_PASIEN_PRB');
+        $this->assertNotNull($hapusPasienLog);
+        $this->assertStringNotContainsString('<a href=', (string) $hapusPasienLog->deskripsi_html);
     }
 }
