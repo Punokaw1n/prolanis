@@ -26,8 +26,8 @@ class DatabaseSeeder extends Seeder
 
         Pengguna::create([
             'nama' => 'Administrator Kalijudan',
-            'email' => 'admin@prolanis.com',
-            'password' => Hash::make('password'),
+            'email' => 'admin_kalijudan',
+            'password' => Hash::make('pkmkalijudan!'),
             'peran' => 'admin',
         ]);
 

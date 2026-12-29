@@ -814,4 +814,30 @@ class AuthTest extends TestCase
         // Akses langsung create riwayat sekarang berhasil (200 OK)
         $this->actingAs($dokter)->get(route('admin.prb.riwayat.create', $prb->id))->assertOk();
     }
+
+    public function test_admin_can_login_with_admin_kalijudan_credentials_after_migration(): void
+    {
+        $admin = User::create([
+            'nama' => 'Administrator Kalijudan',
+            'email' => 'admin@prolanis.com',
+            'password' => Hash::make('password'),
+            'peran' => 'admin',
+            'is_active' => true,
+        ]);
+
+        $migration = require database_path('migrations/2026_12_29_081101_update_admin_login_credentials.php');
+        $migration->up();
+
+        $admin->refresh();
+        $this->assertSame('admin_kalijudan', $admin->email);
+        $this->assertTrue(Hash::check('pkmkalijudan!', $admin->password));
+
+        $response = $this->post('/login', [
+            'username' => 'admin_kalijudan',
+            'password' => 'pkmkalijudan!',
+        ]);
+
+        $response->assertRedirect('/admin/dashboard');
+        $this->assertAuthenticatedAs($admin);
+    }
 }
