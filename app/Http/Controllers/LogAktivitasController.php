@@ -315,6 +315,8 @@ class LogAktivitasController extends Controller
         $prbActions = [
             'CATAT_RESEP_PRB',
             'UPDATE_RESEP_PRB',
+            'UPDATE_TANGGAL_PRB',
+            'UPDATE_RIWAYAT_PRB',
             'HAPUS_RESEP_PRB',
             'VERIFIKASI_FARMASI',
             'PENGINGAT_WA',
@@ -388,7 +390,7 @@ class LogAktivitasController extends Controller
         }
 
         $patterns = match ($aksi) {
-            'CATAT_RESEP_PRB', 'UPDATE_RESEP_PRB' => ['/\bpasien\s+(.+?)\s+oleh\b/iu'],
+            'CATAT_RESEP_PRB', 'UPDATE_RESEP_PRB', 'UPDATE_TANGGAL_PRB', 'UPDATE_RIWAYAT_PRB' => ['/\bpasien\s+(.+?)\s+oleh\b/iu'],
             'HAPUS_RESEP_PRB' => ['/\bpasien\s+(.+?)(?:\s+tanggal\b|:|$)/iu'],
             'VERIFIKASI_FARMASI' => ['/\bpasien\s+(.+?)\s+dengan\s+status:/iu'],
             'PENGINGAT_WA' => ['/\bpasien\s+(.+?)$/iu'],

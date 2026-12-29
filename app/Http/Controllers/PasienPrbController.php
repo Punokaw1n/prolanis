@@ -724,7 +724,22 @@ class PasienPrbController extends Controller
             return $detail;
         })->values()->toArray();
 
+        $oldObatSignature = $riwayat->obatPrb->map(function ($o): string {
+            return implode('|', [
+                strtolower(trim((string) $o->nama_obat)),
+                strtolower(trim((string) ($o->kategori ?? 'prb'))),
+                strtolower(trim((string) ($o->signa ?? '1 x 1'))),
+                (string) ((int) ($o->jumlah_hari ?? 30)),
+                (string) ((int) ($o->jumlah_obat ?? 30)),
+                strtolower(trim((string) ($o->aturan_minum ?? ''))),
+            ]);
+        })->sort()->values()->all();
+
         $oldDiagnosa = $riwayat->diagnosa ?: ($riwayat->kode_diagnosa ?: null);
+        $oldKodeDiagnosa = trim((string) ($riwayat->kode_diagnosa ?? ''));
+        $oldCatatan = trim((string) ($riwayat->catatan ?? ''));
+        $oldDokterId = $riwayat->dicatat_oleh;
+        $oldDokterNama = $riwayat->pencatat?->nama_gelar;
 
         $request->validate([
             'tanggal_jatuh_tempo' => 'required|date',
@@ -758,6 +773,7 @@ class PasienPrbController extends Controller
         $nextPending = $this->findLinkedNextPending($riwayat);
         $oldTanggalDiambil = $riwayat->tanggal_diambil?->toDateString();
         $oldJatuhTempo = $riwayat->tanggal_jatuh_tempo?->toDateString();
+        $oldNextJatuhTempo = $nextPending?->tanggal_jatuh_tempo?->toDateString();
 
         $riwayatJatuhTempo = $request->tanggal_jatuh_tempo;
         if ($nextPending) {
@@ -849,20 +865,98 @@ class PasienPrbController extends Controller
             ->values()
             ->toArray();
 
-        $oldStr = ! empty($oldObatList) ? implode(', ', $oldObatList) : '(Tidak ada obat)';
-        $newStr = ! empty($newObatList) ? implode(', ', $newObatList) : '(Tidak ada obat)';
+        $newObatSignature = collect($request->obat ?? [])
+            ->filter(fn ($o) => ! empty(trim($o['nama'] ?? '')))
+            ->map(function ($o): string {
+                return implode('|', [
+                    strtolower(trim((string) ($o['nama'] ?? ''))),
+                    strtolower(trim((string) ($o['kategori'] ?? 'prb'))),
+                    strtolower(trim((string) ($o['signa'] ?? '1 x 1'))),
+                    (string) ((int) ($o['jumlah_hari'] ?? 30)),
+                    (string) ((int) ($o['jumlah_obat'] ?? 30)),
+                    strtolower(trim((string) ($o['aturan_minum'] ?? ''))),
+                ]);
+            })->sort()->values()->all();
 
-        $logLines = [
-            "Memperbarui riwayat resep obat ({$diagInfo}) pasien {$namaPasien} oleh {$namaDokter}:",
-            "• Resep Sebelumnya: {$oldStr}",
-            "• Diubah Menjadi: {$newStr}",
-        ];
+        $formatTgl = static fn (?string $date): string => $date
+            ? Carbon::parse($date)->translatedFormat('d M Y')
+            : '(Kosong)';
 
-        if ($oldDiagnosa && $newDiagnosa && $oldDiagnosa !== $newDiagnosa) {
-            $logLines[] = "• Perubahan Diagnosa: {$oldDiagnosa} → {$newDiagnosa}";
+        $changes = [];
+
+        $tanggalChanged = false;
+        $otherChanged = false;
+        $obatChanged = false;
+
+        $newTanggalDiambil = $request->filled('tanggal_diambil')
+            ? Carbon::parse($request->tanggal_diambil)->toDateString()
+            : null;
+        if ($oldTanggalDiambil !== $newTanggalDiambil) {
+            $tanggalChanged = true;
+            $changes[] = "• Tanggal Diambil: {$formatTgl($oldTanggalDiambil)} → {$formatTgl($newTanggalDiambil)}";
         }
 
-        LogAktivitas::catat('UPDATE_RESEP_PRB', implode("\n", $logLines));
+        if ($nextPending) {
+            $newNextJatuhTempo = Carbon::parse($request->tanggal_jatuh_tempo)->toDateString();
+            if ($oldNextJatuhTempo !== $newNextJatuhTempo) {
+                $tanggalChanged = true;
+                $changes[] = "• Jatuh Tempo Berikutnya: {$formatTgl($oldNextJatuhTempo)} → {$formatTgl($newNextJatuhTempo)}";
+            }
+            if ($oldJatuhTempo !== $riwayatJatuhTempo) {
+                $tanggalChanged = true;
+                $changes[] = "• Jatuh Tempo Kunjungan: {$formatTgl($oldJatuhTempo)} → {$formatTgl($riwayatJatuhTempo)}";
+            }
+        } else {
+            $newJatuhTempo = Carbon::parse($riwayatJatuhTempo)->toDateString();
+            if ($oldJatuhTempo !== $newJatuhTempo) {
+                $tanggalChanged = true;
+                $changes[] = "• Jatuh Tempo: {$formatTgl($oldJatuhTempo)} → {$formatTgl($newJatuhTempo)}";
+            }
+        }
+
+        $newKodeDiagnosa = trim((string) ($request->kode_diagnosa ?? ''));
+        if ($oldDiagnosa !== $newDiagnosa || $oldKodeDiagnosa !== $newKodeDiagnosa) {
+            $oldDiagLabel = trim(($oldKodeDiagnosa !== '' ? "{$oldKodeDiagnosa} - " : '').($oldDiagnosa ?? ''));
+            $newDiagLabel = trim(($newKodeDiagnosa !== '' ? "{$newKodeDiagnosa} - " : '').($newDiagnosa ?? ''));
+            if ($oldDiagLabel !== $newDiagLabel) {
+                $otherChanged = true;
+                $changes[] = '• Diagnosa: '.($oldDiagLabel !== '' ? $oldDiagLabel : '(Kosong)').' → '.($newDiagLabel !== '' ? $newDiagLabel : '(Kosong)');
+            }
+        }
+
+        $newDokterId = $updateData['dicatat_oleh'] ?? $oldDokterId;
+        if ($oldDokterId && $newDokterId && (int) $oldDokterId !== (int) $newDokterId) {
+            $otherChanged = true;
+            $changes[] = '• Dokter Pemeriksa: '.($oldDokterNama ?? '-')." → {$namaDokter}";
+        }
+
+        $newCatatan = trim((string) ($request->catatan ?? ''));
+        if ($oldCatatan !== $newCatatan) {
+            $otherChanged = true;
+            $changes[] = '• Catatan: '.($oldCatatan !== '' ? $oldCatatan : '(Kosong)').' → '.($newCatatan !== '' ? $newCatatan : '(Kosong)');
+        }
+
+        if ($oldObatSignature !== $newObatSignature) {
+            $obatChanged = true;
+            $oldStr = ! empty($oldObatList) ? implode(', ', $oldObatList) : '(Tidak ada obat)';
+            $newStr = ! empty($newObatList) ? implode(', ', $newObatList) : '(Tidak ada obat)';
+            $changes[] = "• Resep Sebelumnya: {$oldStr}";
+            $changes[] = "• Diubah Menjadi: {$newStr}";
+        }
+
+        if (! empty($changes)) {
+            $aksiLog = match (true) {
+                $tanggalChanged && ! $obatChanged && ! $otherChanged => 'UPDATE_TANGGAL_PRB',
+                $obatChanged => 'UPDATE_RESEP_PRB',
+                default => 'UPDATE_RIWAYAT_PRB',
+            };
+
+            $logLines = array_merge(
+                ["Memperbarui riwayat kunjungan ({$diagInfo}) pasien {$namaPasien} oleh {$namaDokter}:"],
+                $changes
+            );
+            LogAktivitas::catat($aksiLog, implode("\n", $logLines));
+        }
 
         return redirect()->route('admin.prb.show', $riwayat->pasien_prb_id)->with('success', 'Data riwayat pengambilan obat berhasil diperbarui.');
     }

@@ -480,8 +480,8 @@
                                     </th>
                                 @endif
                                 <th class="py-3 px-4 whitespace-nowrap">Kunjungan Sebelumnya</th>
-                                <th class="py-3 px-4 whitespace-nowrap">Tgl Diambil</th>
                                 <th class="py-3 px-4 whitespace-nowrap">Jatuh Tempo</th>
+                                <th class="py-3 px-4 whitespace-nowrap">Tgl Diambil</th>
                                 <th class="py-3 px-4 whitespace-nowrap">Diagnosa</th>
                                 <th class="py-3 px-4 text-center whitespace-nowrap">Obat</th>
                                 <th class="py-3 px-4 whitespace-nowrap">Status</th>
@@ -595,18 +595,18 @@
                                         @endif
                                     </td>
 
-                                    <!-- 2. Tgl Diambil -->
+                                    <!-- 2. Jatuh Tempo -->
+                                    <td class="py-3 px-4 align-middle whitespace-nowrap">
+                                        <span class="{{ $isPending ? 'font-bold text-amber-800' : 'text-gray-600' }}">{{ $tglJatuhTempoLabel }}</span>
+                                    </td>
+
+                                    <!-- 3. Tgl Diambil -->
                                     <td class="py-3 px-4 align-middle whitespace-nowrap">
                                         @if($isPending)
                                             <span class="text-amber-800 font-medium">Belum Diambil</span>
                                         @else
                                             <span class="font-semibold text-gray-900">{{ $tglDiambilLabel }}</span>
                                         @endif
-                                    </td>
-
-                                    <!-- 3. Jatuh Tempo -->
-                                    <td class="py-3 px-4 align-middle whitespace-nowrap">
-                                        <span class="{{ $isPending ? 'font-bold text-amber-800' : 'text-gray-600' }}">{{ $tglJatuhTempoLabel }}</span>
                                     </td>
 
                                     <!-- 4. Diagnosa -->
@@ -843,12 +843,12 @@
                                 <div class="font-medium text-gray-700 mt-0.5" x-text="detailData?.prev_visit || 'Kunjungan awal'"></div>
                             </div>
                             <div>
-                                <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Tgl Diambil</div>
-                                <div class="font-semibold text-gray-900 mt-0.5" x-text="detailData?.tanggal_diambil"></div>
-                            </div>
-                            <div>
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Jatuh Tempo</div>
                                 <div class="font-medium text-gray-700 mt-0.5" x-text="detailData?.tanggal_jatuh_tempo || '-'"></div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Tgl Diambil</div>
+                                <div class="font-semibold text-gray-900 mt-0.5" x-text="detailData?.tanggal_diambil"></div>
                             </div>
                             <div>
                                 <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Dokter</div>

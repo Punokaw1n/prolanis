@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Imports\PrbImport;
+use App\Models\LogAktivitas;
 use App\Models\Pasien;
 use App\Models\PasienPrb;
 use App\Models\Pengguna;
@@ -570,5 +571,101 @@ class PrbEndToEndTest extends TestCase
         $this->assertDatabaseMissing('riwayat_pengambilan_obat_prbs', ['id' => $row2->id]);
         $this->assertDatabaseHas('riwayat_pengambilan_obat_prbs', ['id' => $rowKeep->id]);
         $this->assertDatabaseHas('riwayat_pengambilan_obat_prbs', ['id' => $otherRow->id]);
+    }
+
+    public function test_update_riwayat_log_only_records_fields_that_actually_changed(): void
+    {
+        $pasien = Pasien::create([
+            'nik' => '3507555511119999',
+            'nama' => 'Pasien Uji Log Update',
+            'tanggal_lahir' => '1971-04-12',
+            'no_hp' => '081234567896',
+            'status_keaktifan' => 'aktif',
+        ]);
+
+        $pasienPrb = PasienPrb::create([
+            'pasien_id' => $pasien->id,
+            'status_keaktifan' => 'aktif',
+            'kode_diagnosa' => 'I10',
+            'diagnosa' => 'Hipertensi',
+            'tanggal_terdaftar' => '2026-11-01',
+        ]);
+
+        $riwayat = RiwayatPengambilanObatPrb::create([
+            'pasien_prb_id' => $pasienPrb->id,
+            'tanggal_jatuh_tempo' => '2026-12-28',
+            'tanggal_diambil' => '2026-12-28',
+            'kode_diagnosa' => 'I10',
+            'diagnosa' => 'Hipertensi',
+            'sumber' => 'manual',
+            'dicatat_oleh' => $this->admin->id,
+        ]);
+        $riwayat->obatPrb()->create([
+            'nama_obat' => 'Amlodipin 10 mg',
+            'kategori' => 'prb',
+            'signa' => '1 x 1',
+            'jumlah_hari' => 30,
+            'jumlah_obat' => 30,
+            'sumber' => 'manual',
+        ]);
+
+        $pending = RiwayatPengambilanObatPrb::create([
+            'pasien_prb_id' => $pasienPrb->id,
+            'tanggal_jatuh_tempo' => '2027-01-27',
+            'tanggal_diambil' => null,
+            'kode_diagnosa' => 'I10',
+            'diagnosa' => 'Hipertensi',
+            'sumber' => 'manual',
+            'dicatat_oleh' => $this->admin->id,
+        ]);
+
+        // 1. Update HANYA tanggal (obat sama persis)
+        $this->actingAs($this->admin)->put(route('admin.prb.riwayat.update', $riwayat->id), [
+            'tanggal_diambil' => '2026-12-29',
+            'tanggal_jatuh_tempo' => '2027-01-28',
+            'kode_diagnosa' => 'I10',
+            'diagnosa' => 'Hipertensi',
+            'obat' => [
+                [
+                    'nama' => 'Amlodipin 10 mg',
+                    'kategori' => 'prb',
+                    'signa' => '1 x 1',
+                    'jumlah_hari' => 30,
+                    'jumlah_obat' => 30,
+                ],
+            ],
+        ])->assertRedirect(route('admin.prb.show', $pasienPrb->id));
+
+        $logTanggal = LogAktivitas::where('aksi', 'UPDATE_TANGGAL_PRB')->latest('id')->first();
+        $this->assertNotNull($logTanggal);
+        $this->assertStringContainsString('Tanggal Diambil:', $logTanggal->deskripsi);
+        $this->assertStringContainsString('Jatuh Tempo Berikutnya:', $logTanggal->deskripsi);
+        $this->assertStringNotContainsString('Resep Sebelumnya:', $logTanggal->deskripsi);
+        $this->assertStringNotContainsString('Diubah Menjadi:', $logTanggal->deskripsi);
+
+        // 2. Update OBAT saja (tanggal sama)
+        $this->actingAs($this->admin)->put(route('admin.prb.riwayat.update', $riwayat->id), [
+            'tanggal_diambil' => '2026-12-29',
+            'tanggal_jatuh_tempo' => '2027-01-28',
+            'kode_diagnosa' => 'I10',
+            'diagnosa' => 'Hipertensi',
+            'obat' => [
+                [
+                    'nama' => 'Amlodipin 5 mg',
+                    'kategori' => 'prb',
+                    'signa' => '1 x 1',
+                    'jumlah_hari' => 30,
+                    'jumlah_obat' => 30,
+                ],
+            ],
+        ])->assertRedirect(route('admin.prb.show', $pasienPrb->id));
+
+        $logObat = LogAktivitas::where('aksi', 'UPDATE_RESEP_PRB')->latest('id')->first();
+        $this->assertNotNull($logObat);
+        $this->assertStringContainsString('Resep Sebelumnya:', $logObat->deskripsi);
+        $this->assertStringContainsString('Diubah Menjadi:', $logObat->deskripsi);
+        $this->assertStringNotContainsString('Tanggal Diambil:', $logObat->deskripsi);
+        $this->assertStringNotContainsString('Jatuh Tempo Berikutnya:', $logObat->deskripsi);
+        $this->assertNotNull($pending->fresh());
     }
 }
