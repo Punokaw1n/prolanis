@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\LogAktivitas;
 use App\Models\RiwayatPengambilanObatPrb;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -123,7 +124,17 @@ class FarmasiPrbController extends Controller
         $dokter = $riwayat->pencatat;
         $obatPrbs = $riwayat->obatPrb;
 
-        return view('admin.prb.farmasi.show', compact('riwayat', 'pasien', 'dokter', 'obatPrbs'));
+        $isPureAdmin = (auth()->user()?->isAdmin() ?? false) && ! (auth()->user()?->isDokter() ?? false);
+        $daftarPetugasFarmasi = $isPureAdmin
+            ? User::with('pegawai')
+                ->where('is_active', true)
+                ->orderBy('nama')
+                ->get()
+                ->filter(fn (User $u): bool => $u->isFarmasi())
+                ->values()
+            : collect();
+
+        return view('admin.prb.farmasi.show', compact('riwayat', 'pasien', 'dokter', 'obatPrbs', 'isPureAdmin', 'daftarPetugasFarmasi'));
     }
 
     /**
@@ -151,6 +162,7 @@ class FarmasiPrbController extends Controller
             'obat.*.status_pemberian' => 'required|in:sudah,kosong,belum',
             'obat.*.jumlah_kurang' => 'nullable|integer|min:1',
             'obat.*.catatan_farmasi' => 'nullable|string|max:255',
+            'petugas_farmasi_id' => 'nullable|integer|exists:pengguna,id',
         ]);
 
         $adaStokKosong = false;
@@ -196,9 +208,14 @@ class FarmasiPrbController extends Controller
             $pesan = 'Status obat disimpan sebagai belum dipersiapkan / belum diberikan.';
         }
 
+        $isPureAdmin = (auth()->user()?->isAdmin() ?? false) && ! (auth()->user()?->isDokter() ?? false);
+        $petugasFarmasiId = ($isPureAdmin && $request->filled('petugas_farmasi_id'))
+            ? (int) $request->input('petugas_farmasi_id')
+            : auth()->id();
+
         $riwayat->update([
             'status_farmasi' => $statusFarmasi,
-            'petugas_farmasi_id' => auth()->id(),
+            'petugas_farmasi_id' => $petugasFarmasiId,
             'waktu_diberikan' => now(),
         ]);
 
@@ -209,7 +226,16 @@ class FarmasiPrbController extends Controller
             default => 'Belum Dipersiapkan',
         };
 
-        LogAktivitas::catat('VERIFIKASI_FARMASI', "Memverifikasi pemberian obat farmasi pasien {$namaPasien} dengan status: {$labelStatus}");
+        $logMessage = "Memverifikasi pemberian obat farmasi pasien {$namaPasien} dengan status: {$labelStatus}";
+        if ($isPureAdmin && $petugasFarmasiId && $petugasFarmasiId !== auth()->id()) {
+            $apoteker = User::find($petugasFarmasiId);
+            $namaApoteker = $apoteker?->nama_gelar ?? $apoteker?->nama;
+            if ($namaApoteker) {
+                $logMessage .= " (apoteker: {$namaApoteker})";
+            }
+        }
+
+        LogAktivitas::catat('VERIFIKASI_FARMASI', $logMessage);
 
         return redirect()->route('admin.prb.farmasi.index', [
             'tanggal' => $riwayat->tanggal_diambil?->format('Y-m-d') ?? now()->format('Y-m-d'),

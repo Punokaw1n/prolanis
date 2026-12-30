@@ -169,16 +169,176 @@
 
             <!-- Dari Tanggal -->
             <div>
-                <label for="dari_tanggal" class="block text-xs font-medium text-gray-600 mb-1">Dari Tanggal</label>
-                <input type="date" id="dari_tanggal" name="dari_tanggal" value="{{ request('dari_tanggal') }}" class="py-2 px-3 block w-full border-gray-200 rounded-lg text-xs focus:border-blue-500 focus:ring-blue-500 border">
+                <label class="block text-xs font-medium text-gray-600 mb-1">Dari Tanggal</label>
+                <div class="relative"
+                     x-data="logPrelineDatePicker('{{ request('dari_tanggal', '') }}')"
+                     @click.outside="isOpen = false"
+                     @keydown.escape.window="isOpen = false">
+                    <input type="hidden" id="dari_tanggal" name="dari_tanggal" :value="selectedDate">
+                    <button type="button"
+                            @click="toggleCalendar()"
+                            class="py-2 px-3 w-full inline-flex items-center justify-between gap-x-2 text-xs rounded-lg border bg-white text-left transition-colors cursor-pointer focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                            :class="isOpen ? 'border-blue-500 ring-1 ring-blue-500' : 'border-gray-200 hover:border-gray-300'">
+                        <span :class="selectedDate ? 'text-gray-800 font-medium' : 'text-gray-400'" x-text="formattedDisplayDate"></span>
+                        <svg class="size-3.5 shrink-0 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
+                            <line x1="16" x2="16" y1="2" y2="6"/>
+                            <line x1="8" x2="8" y1="2" y2="6"/>
+                            <line x1="3" x2="21" y1="10" y2="10"/>
+                        </svg>
+                    </button>
+
+                    <div x-show="isOpen"
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 translate-y-1 scale-98"
+                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                         x-transition:leave-end="opacity-0 translate-y-1 scale-98"
+                         class="absolute left-0 mt-1.5 z-50 bg-white border border-gray-200 shadow-xl rounded-2xl p-4 w-72 max-w-[calc(100vw-2rem)]"
+                         style="display: none;">
+                        <div class="flex items-center justify-between pb-3 mb-2 border-b border-gray-100">
+                            <div class="flex items-center gap-1">
+                                <select x-model.number="currentMonth" @change="renderDays()" class="text-xs font-bold text-gray-800 bg-transparent border-0 rounded p-1 hover:bg-gray-100 focus:ring-0 cursor-pointer">
+                                    <template x-for="(monthName, idx) in monthNames" :key="idx">
+                                        <option :value="idx" x-text="monthName" :selected="currentMonth === idx"></option>
+                                    </template>
+                                </select>
+                                <select x-model.number="currentYear" @change="renderDays()" class="text-xs font-bold text-gray-800 bg-transparent border-0 rounded p-1 hover:bg-gray-100 focus:ring-0 cursor-pointer">
+                                    <template x-for="y in availableYears" :key="y">
+                                        <option :value="y" x-text="y" :selected="currentYear === y"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div class="inline-flex items-center gap-0.5">
+                                <button type="button" @click="prevMonth()" title="Bulan Sebelumnya" class="size-7 inline-flex justify-center items-center rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors cursor-pointer">
+                                    <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
+                                </button>
+                                <button type="button" @click="nextMonth()" title="Bulan Berikutnya" class="size-7 inline-flex justify-center items-center rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors cursor-pointer">
+                                    <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-7 gap-1 text-center mb-1">
+                            <span class="text-[11px] font-semibold text-gray-400 py-1">Min</span>
+                            <span class="text-[11px] font-semibold text-gray-400 py-1">Sen</span>
+                            <span class="text-[11px] font-semibold text-gray-400 py-1">Sel</span>
+                            <span class="text-[11px] font-semibold text-gray-400 py-1">Rab</span>
+                            <span class="text-[11px] font-semibold text-gray-400 py-1">Kam</span>
+                            <span class="text-[11px] font-semibold text-gray-400 py-1">Jum</span>
+                            <span class="text-[11px] font-semibold text-gray-400 py-1">Sab</span>
+                        </div>
+                        <div class="grid grid-cols-7 gap-1 text-center text-xs">
+                            <template x-for="blank in leadingDays" :key="'blank-'+blank">
+                                <div class="size-8"></div>
+                            </template>
+                            <template x-for="day in daysInMonth" :key="'day-'+day">
+                                <button type="button"
+                                        @click="selectDay(day)"
+                                        class="size-8 mx-auto flex items-center justify-center rounded-lg text-xs font-medium transition-all cursor-pointer"
+                                        :class="{
+                                            'bg-blue-600 text-white font-bold shadow-xs hover:bg-blue-700': isSelected(day),
+                                            'ring-1 ring-blue-500 font-bold text-blue-700 bg-blue-50 hover:bg-blue-100': isToday(day) && !isSelected(day),
+                                            'text-gray-800 hover:bg-gray-100 hover:text-gray-900': !isSelected(day) && !isToday(day)
+                                        }"
+                                        x-text="day">
+                                </button>
+                            </template>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
+                            <button type="button" @click="clearDate()" class="text-gray-500 hover:text-gray-800 font-medium cursor-pointer">Hapus</button>
+                            <button type="button" @click="selectToday()" class="text-blue-600 hover:text-blue-800 font-semibold cursor-pointer">Hari Ini</button>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Sampai Tanggal & Tombol Aksi -->
             <div>
-                <label for="sampai_tanggal" class="block text-xs font-medium text-gray-600 mb-1">Sampai Tanggal</label>
+                <label class="block text-xs font-medium text-gray-600 mb-1">Sampai Tanggal</label>
                 <div class="flex items-center gap-2">
-                    <input type="date" id="sampai_tanggal" name="sampai_tanggal" value="{{ request('sampai_tanggal') }}" class="py-2 px-3 block w-full border-gray-200 rounded-lg text-xs focus:border-blue-500 focus:ring-blue-500 border">
-                    <button type="submit" class="py-2 px-3 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors" title="Filter Data">
+                    <div class="relative flex-1"
+                         x-data="logPrelineDatePicker('{{ request('sampai_tanggal', '') }}')"
+                         @click.outside="isOpen = false"
+                         @keydown.escape.window="isOpen = false">
+                        <input type="hidden" id="sampai_tanggal" name="sampai_tanggal" :value="selectedDate">
+                        <button type="button"
+                                @click="toggleCalendar()"
+                                class="py-2 px-3 w-full inline-flex items-center justify-between gap-x-2 text-xs rounded-lg border bg-white text-left transition-colors cursor-pointer focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                                :class="isOpen ? 'border-blue-500 ring-1 ring-blue-500' : 'border-gray-200 hover:border-gray-300'">
+                            <span :class="selectedDate ? 'text-gray-800 font-medium' : 'text-gray-400'" x-text="formattedDisplayDate"></span>
+                            <svg class="size-3.5 shrink-0 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
+                                <line x1="16" x2="16" y1="2" y2="6"/>
+                                <line x1="8" x2="8" y1="2" y2="6"/>
+                                <line x1="3" x2="21" y1="10" y2="10"/>
+                            </svg>
+                        </button>
+
+                        <div x-show="isOpen"
+                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter-start="opacity-0 translate-y-1 scale-98"
+                             x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                             x-transition:leave="transition ease-in duration-100"
+                             x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                             x-transition:leave-end="opacity-0 translate-y-1 scale-98"
+                             class="absolute left-0 sm:left-auto sm:right-0 mt-1.5 z-50 bg-white border border-gray-200 shadow-xl rounded-2xl p-4 w-72 max-w-[calc(100vw-2rem)]"
+                             style="display: none;">
+                            <div class="flex items-center justify-between pb-3 mb-2 border-b border-gray-100">
+                                <div class="flex items-center gap-1">
+                                    <select x-model.number="currentMonth" @change="renderDays()" class="text-xs font-bold text-gray-800 bg-transparent border-0 rounded p-1 hover:bg-gray-100 focus:ring-0 cursor-pointer">
+                                        <template x-for="(monthName, idx) in monthNames" :key="idx">
+                                            <option :value="idx" x-text="monthName" :selected="currentMonth === idx"></option>
+                                        </template>
+                                    </select>
+                                    <select x-model.number="currentYear" @change="renderDays()" class="text-xs font-bold text-gray-800 bg-transparent border-0 rounded p-1 hover:bg-gray-100 focus:ring-0 cursor-pointer">
+                                        <template x-for="y in availableYears" :key="y">
+                                            <option :value="y" x-text="y" :selected="currentYear === y"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                                <div class="inline-flex items-center gap-0.5">
+                                    <button type="button" @click="prevMonth()" title="Bulan Sebelumnya" class="size-7 inline-flex justify-center items-center rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors cursor-pointer">
+                                        <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
+                                    </button>
+                                    <button type="button" @click="nextMonth()" title="Bulan Berikutnya" class="size-7 inline-flex justify-center items-center rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors cursor-pointer">
+                                        <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1 text-center mb-1">
+                                <span class="text-[11px] font-semibold text-gray-400 py-1">Min</span>
+                                <span class="text-[11px] font-semibold text-gray-400 py-1">Sen</span>
+                                <span class="text-[11px] font-semibold text-gray-400 py-1">Sel</span>
+                                <span class="text-[11px] font-semibold text-gray-400 py-1">Rab</span>
+                                <span class="text-[11px] font-semibold text-gray-400 py-1">Kam</span>
+                                <span class="text-[11px] font-semibold text-gray-400 py-1">Jum</span>
+                                <span class="text-[11px] font-semibold text-gray-400 py-1">Sab</span>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1 text-center text-xs">
+                                <template x-for="blank in leadingDays" :key="'blank-'+blank">
+                                    <div class="size-8"></div>
+                                </template>
+                                <template x-for="day in daysInMonth" :key="'day-'+day">
+                                    <button type="button"
+                                            @click="selectDay(day)"
+                                            class="size-8 mx-auto flex items-center justify-center rounded-lg text-xs font-medium transition-all cursor-pointer"
+                                            :class="{
+                                                'bg-blue-600 text-white font-bold shadow-xs hover:bg-blue-700': isSelected(day),
+                                                'ring-1 ring-blue-500 font-bold text-blue-700 bg-blue-50 hover:bg-blue-100': isToday(day) && !isSelected(day),
+                                                'text-gray-800 hover:bg-gray-100 hover:text-gray-900': !isSelected(day) && !isToday(day)
+                                            }"
+                                            x-text="day">
+                                    </button>
+                                </template>
+                            </div>
+                            <div class="mt-3 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
+                                <button type="button" @click="clearDate()" class="text-gray-500 hover:text-gray-800 font-medium cursor-pointer">Hapus</button>
+                                <button type="button" @click="selectToday()" class="text-blue-600 hover:text-blue-800 font-semibold cursor-pointer">Hari Ini</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="py-2 px-3 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors cursor-pointer" title="Filter Data">
                         Filter
                     </button>
                     @if($isFiltered)
@@ -413,11 +573,103 @@
                                 <div class="grid grid-cols-2 gap-2 mt-2" x-show="exportPeriode === 'custom'">
                                     <div>
                                         <span class="text-[11px] text-gray-500 block mb-0.5">Dari:</span>
-                                        <input type="date" name="dari_tanggal" class="py-1 px-2 border border-gray-200 rounded-md text-xs w-full">
+                                        <div class="relative"
+                                             x-data="logPrelineDatePicker('')"
+                                             @click.outside="isOpen = false"
+                                             @keydown.escape.window="isOpen = false">
+                                            <input type="hidden" name="dari_tanggal" :value="selectedDate">
+                                            <button type="button"
+                                                    @click.stop.prevent="toggleCalendar()"
+                                                    class="py-1.5 px-2.5 w-full inline-flex items-center justify-between gap-x-1.5 text-xs rounded-md border border-gray-200 bg-white text-left cursor-pointer hover:border-gray-300">
+                                                <span :class="selectedDate ? 'text-gray-800 font-medium' : 'text-gray-400'" x-text="formattedDisplayDate"></span>
+                                                <svg class="size-3.5 shrink-0 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                                            </button>
+                                            <div x-show="isOpen" @click.stop
+                                                 class="absolute left-0 bottom-full mb-1.5 z-50 bg-white border border-gray-200 shadow-xl rounded-2xl p-4 w-72"
+                                                 style="display: none;">
+                                                <div class="flex items-center justify-between pb-3 mb-2 border-b border-gray-100">
+                                                    <div class="flex items-center gap-1">
+                                                        <select x-model.number="currentMonth" @change="renderDays()" class="text-xs font-bold text-gray-800 bg-transparent border-0 rounded p-1 hover:bg-gray-100 focus:ring-0 cursor-pointer">
+                                                            <template x-for="(monthName, idx) in monthNames" :key="idx">
+                                                                <option :value="idx" x-text="monthName" :selected="currentMonth === idx"></option>
+                                                            </template>
+                                                        </select>
+                                                        <select x-model.number="currentYear" @change="renderDays()" class="text-xs font-bold text-gray-800 bg-transparent border-0 rounded p-1 hover:bg-gray-100 focus:ring-0 cursor-pointer">
+                                                            <template x-for="y in availableYears" :key="y">
+                                                                <option :value="y" x-text="y" :selected="currentYear === y"></option>
+                                                            </template>
+                                                        </select>
+                                                    </div>
+                                                    <div class="inline-flex items-center gap-0.5">
+                                                        <button type="button" @click="prevMonth()" class="size-7 inline-flex justify-center items-center rounded-lg text-gray-600 hover:bg-gray-100 cursor-pointer"><svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg></button>
+                                                        <button type="button" @click="nextMonth()" class="size-7 inline-flex justify-center items-center rounded-lg text-gray-600 hover:bg-gray-100 cursor-pointer"><svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg></button>
+                                                    </div>
+                                                </div>
+                                                <div class="grid grid-cols-7 gap-1 text-center mb-1">
+                                                    <span class="text-[11px] font-semibold text-gray-400 py-1">Min</span><span class="text-[11px] font-semibold text-gray-400 py-1">Sen</span><span class="text-[11px] font-semibold text-gray-400 py-1">Sel</span><span class="text-[11px] font-semibold text-gray-400 py-1">Rab</span><span class="text-[11px] font-semibold text-gray-400 py-1">Kam</span><span class="text-[11px] font-semibold text-gray-400 py-1">Jum</span><span class="text-[11px] font-semibold text-gray-400 py-1">Sab</span>
+                                                </div>
+                                                <div class="grid grid-cols-7 gap-1 text-center text-xs">
+                                                    <template x-for="blank in leadingDays" :key="'blank-'+blank"><div class="size-8"></div></template>
+                                                    <template x-for="day in daysInMonth" :key="'day-'+day">
+                                                        <button type="button" @click="selectDay(day)" class="size-8 mx-auto flex items-center justify-center rounded-lg text-xs font-medium transition-all cursor-pointer" :class="{'bg-blue-600 text-white font-bold shadow-xs hover:bg-blue-700': isSelected(day), 'ring-1 ring-blue-500 font-bold text-blue-700 bg-blue-50 hover:bg-blue-100': isToday(day) && !isSelected(day), 'text-gray-800 hover:bg-gray-100': !isSelected(day) && !isToday(day)}" x-text="day"></button>
+                                                    </template>
+                                                </div>
+                                                <div class="mt-3 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
+                                                    <button type="button" @click="clearDate()" class="text-gray-500 hover:text-gray-800 font-medium cursor-pointer">Hapus</button>
+                                                    <button type="button" @click="selectToday()" class="text-blue-600 hover:text-blue-800 font-semibold cursor-pointer">Hari Ini</button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                     <div>
                                         <span class="text-[11px] text-gray-500 block mb-0.5">Sampai:</span>
-                                        <input type="date" name="sampai_tanggal" class="py-1 px-2 border border-gray-200 rounded-md text-xs w-full">
+                                        <div class="relative"
+                                             x-data="logPrelineDatePicker('')"
+                                             @click.outside="isOpen = false"
+                                             @keydown.escape.window="isOpen = false">
+                                            <input type="hidden" name="sampai_tanggal" :value="selectedDate">
+                                            <button type="button"
+                                                    @click.stop.prevent="toggleCalendar()"
+                                                    class="py-1.5 px-2.5 w-full inline-flex items-center justify-between gap-x-1.5 text-xs rounded-md border border-gray-200 bg-white text-left cursor-pointer hover:border-gray-300">
+                                                <span :class="selectedDate ? 'text-gray-800 font-medium' : 'text-gray-400'" x-text="formattedDisplayDate"></span>
+                                                <svg class="size-3.5 shrink-0 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                                            </button>
+                                            <div x-show="isOpen" @click.stop
+                                                 class="absolute right-0 bottom-full mb-1.5 z-50 bg-white border border-gray-200 shadow-xl rounded-2xl p-4 w-72"
+                                                 style="display: none;">
+                                                <div class="flex items-center justify-between pb-3 mb-2 border-b border-gray-100">
+                                                    <div class="flex items-center gap-1">
+                                                        <select x-model.number="currentMonth" @change="renderDays()" class="text-xs font-bold text-gray-800 bg-transparent border-0 rounded p-1 hover:bg-gray-100 focus:ring-0 cursor-pointer">
+                                                            <template x-for="(monthName, idx) in monthNames" :key="idx">
+                                                                <option :value="idx" x-text="monthName" :selected="currentMonth === idx"></option>
+                                                            </template>
+                                                        </select>
+                                                        <select x-model.number="currentYear" @change="renderDays()" class="text-xs font-bold text-gray-800 bg-transparent border-0 rounded p-1 hover:bg-gray-100 focus:ring-0 cursor-pointer">
+                                                            <template x-for="y in availableYears" :key="y">
+                                                                <option :value="y" x-text="y" :selected="currentYear === y"></option>
+                                                            </template>
+                                                        </select>
+                                                    </div>
+                                                    <div class="inline-flex items-center gap-0.5">
+                                                        <button type="button" @click="prevMonth()" class="size-7 inline-flex justify-center items-center rounded-lg text-gray-600 hover:bg-gray-100 cursor-pointer"><svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg></button>
+                                                        <button type="button" @click="nextMonth()" class="size-7 inline-flex justify-center items-center rounded-lg text-gray-600 hover:bg-gray-100 cursor-pointer"><svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg></button>
+                                                    </div>
+                                                </div>
+                                                <div class="grid grid-cols-7 gap-1 text-center mb-1">
+                                                    <span class="text-[11px] font-semibold text-gray-400 py-1">Min</span><span class="text-[11px] font-semibold text-gray-400 py-1">Sen</span><span class="text-[11px] font-semibold text-gray-400 py-1">Sel</span><span class="text-[11px] font-semibold text-gray-400 py-1">Rab</span><span class="text-[11px] font-semibold text-gray-400 py-1">Kam</span><span class="text-[11px] font-semibold text-gray-400 py-1">Jum</span><span class="text-[11px] font-semibold text-gray-400 py-1">Sab</span>
+                                                </div>
+                                                <div class="grid grid-cols-7 gap-1 text-center text-xs">
+                                                    <template x-for="blank in leadingDays" :key="'blank-'+blank"><div class="size-8"></div></template>
+                                                    <template x-for="day in daysInMonth" :key="'day-'+day">
+                                                        <button type="button" @click="selectDay(day)" class="size-8 mx-auto flex items-center justify-center rounded-lg text-xs font-medium transition-all cursor-pointer" :class="{'bg-blue-600 text-white font-bold shadow-xs hover:bg-blue-700': isSelected(day), 'ring-1 ring-blue-500 font-bold text-blue-700 bg-blue-50 hover:bg-blue-100': isToday(day) && !isSelected(day), 'text-gray-800 hover:bg-gray-100': !isSelected(day) && !isToday(day)}" x-text="day"></button>
+                                                    </template>
+                                                </div>
+                                                <div class="mt-3 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
+                                                    <button type="button" @click="clearDate()" class="text-gray-500 hover:text-gray-800 font-medium cursor-pointer">Hapus</button>
+                                                    <button type="button" @click="selectToday()" class="text-blue-600 hover:text-blue-800 font-semibold cursor-pointer">Hari Ini</button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -560,7 +812,53 @@
                             <div class="text-xs w-full">
                                 <span class="font-bold text-gray-800 block">Sebelum Tanggal Tertentu</span>
                                 <span class="text-gray-500 block mb-1.5">Tentukan batas tanggal log yang ingin dibersihkan.</span>
-                                <input type="date" x-model="sebelumTanggal" x-show="prunePeriode === 'sebelum_tanggal'" class="py-1.5 px-3 border border-gray-200 rounded-md text-xs w-full max-w-xs">
+                                <div class="relative w-full max-w-xs"
+                                     x-show="prunePeriode === 'sebelum_tanggal'"
+                                     x-data="logPrelineDatePicker(sebelumTanggal, (val) => { sebelumTanggal = val; })"
+                                     @click.outside="isOpen = false"
+                                     @keydown.escape.window="isOpen = false">
+                                    <button type="button"
+                                            @click.stop.prevent="toggleCalendar()"
+                                            class="py-1.5 px-3 w-full inline-flex items-center justify-between gap-x-2 text-xs rounded-md border border-gray-200 bg-white text-left cursor-pointer hover:border-gray-300">
+                                        <span :class="selectedDate ? 'text-gray-800 font-medium' : 'text-gray-400'" x-text="formattedDisplayDate"></span>
+                                        <svg class="size-3.5 shrink-0 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                                    </button>
+                                    <div x-show="isOpen" @click.stop
+                                         class="absolute left-0 bottom-full mb-1.5 z-50 bg-white border border-gray-200 shadow-xl rounded-2xl p-4 w-72"
+                                         style="display: none;">
+                                        <div class="flex items-center justify-between pb-3 mb-2 border-b border-gray-100">
+                                            <div class="flex items-center gap-1">
+                                                <select x-model.number="currentMonth" @change="renderDays()" class="text-xs font-bold text-gray-800 bg-transparent border-0 rounded p-1 hover:bg-gray-100 focus:ring-0 cursor-pointer">
+                                                    <template x-for="(monthName, idx) in monthNames" :key="idx">
+                                                        <option :value="idx" x-text="monthName" :selected="currentMonth === idx"></option>
+                                                    </template>
+                                                </select>
+                                                <select x-model.number="currentYear" @change="renderDays()" class="text-xs font-bold text-gray-800 bg-transparent border-0 rounded p-1 hover:bg-gray-100 focus:ring-0 cursor-pointer">
+                                                    <template x-for="y in availableYears" :key="y">
+                                                        <option :value="y" x-text="y" :selected="currentYear === y"></option>
+                                                    </template>
+                                                </select>
+                                            </div>
+                                            <div class="inline-flex items-center gap-0.5">
+                                                <button type="button" @click="prevMonth()" class="size-7 inline-flex justify-center items-center rounded-lg text-gray-600 hover:bg-gray-100 cursor-pointer"><svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg></button>
+                                                <button type="button" @click="nextMonth()" class="size-7 inline-flex justify-center items-center rounded-lg text-gray-600 hover:bg-gray-100 cursor-pointer"><svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg></button>
+                                            </div>
+                                        </div>
+                                        <div class="grid grid-cols-7 gap-1 text-center mb-1">
+                                            <span class="text-[11px] font-semibold text-gray-400 py-1">Min</span><span class="text-[11px] font-semibold text-gray-400 py-1">Sen</span><span class="text-[11px] font-semibold text-gray-400 py-1">Sel</span><span class="text-[11px] font-semibold text-gray-400 py-1">Rab</span><span class="text-[11px] font-semibold text-gray-400 py-1">Kam</span><span class="text-[11px] font-semibold text-gray-400 py-1">Jum</span><span class="text-[11px] font-semibold text-gray-400 py-1">Sab</span>
+                                        </div>
+                                        <div class="grid grid-cols-7 gap-1 text-center text-xs">
+                                            <template x-for="blank in leadingDays" :key="'blank-'+blank"><div class="size-8"></div></template>
+                                            <template x-for="day in daysInMonth" :key="'day-'+day">
+                                                <button type="button" @click="selectDay(day)" class="size-8 mx-auto flex items-center justify-center rounded-lg text-xs font-medium transition-all cursor-pointer" :class="{'bg-blue-600 text-white font-bold shadow-xs hover:bg-blue-700': isSelected(day), 'ring-1 ring-blue-500 font-bold text-blue-700 bg-blue-50 hover:bg-blue-100': isToday(day) && !isSelected(day), 'text-gray-800 hover:bg-gray-100': !isSelected(day) && !isToday(day)}" x-text="day"></button>
+                                            </template>
+                                        </div>
+                                        <div class="mt-3 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
+                                            <button type="button" @click="clearDate()" class="text-gray-500 hover:text-gray-800 font-medium cursor-pointer">Hapus</button>
+                                            <button type="button" @click="selectToday()" class="text-blue-600 hover:text-blue-800 font-semibold cursor-pointer">Hari Ini</button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </label>
 
@@ -697,6 +995,133 @@
     function registerLogAktivitasComponent() {
         if (!window.Alpine) return;
         
+        Alpine.data('logPrelineDatePicker', (initialDate = '', onChange = null) => {
+            const today = new Date();
+            const todayYear = today.getFullYear();
+            const todayStr = todayYear + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+
+            let initYear = todayYear;
+            let initMonth = today.getMonth();
+            const selected = initialDate || '';
+
+            if (selected && selected.includes('-')) {
+                const parts = selected.split('-');
+                if (parts.length === 3) {
+                    initYear = parseInt(parts[0], 10);
+                    initMonth = parseInt(parts[1], 10) - 1;
+                }
+            }
+
+            const monthNames = [
+                'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+            ];
+
+            const availableYears = [];
+            for (let y = todayYear - 5; y <= todayYear + 2; y++) {
+                availableYears.push(y);
+            }
+
+            return {
+                isOpen: false,
+                selectedDate: selected,
+                todayStr: todayStr,
+                currentYear: initYear,
+                currentMonth: initMonth,
+                monthNames: monthNames,
+                availableYears: availableYears,
+                leadingDays: [],
+                daysInMonth: [],
+
+                init() {
+                    this.renderDays();
+                },
+
+                get formattedDisplayDate() {
+                    if (!this.selectedDate || !this.selectedDate.includes('-')) {
+                        return 'Pilih tanggal...';
+                    }
+                    const p = this.selectedDate.split('-');
+                    const d = parseInt(p[2], 10);
+                    const m = parseInt(p[1], 10) - 1;
+                    const y = p[0];
+                    const mName = this.monthNames[m] ? this.monthNames[m].substring(0, 3) : p[1];
+                    return d + ' ' + mName + ' ' + y;
+                },
+
+                toggleCalendar() {
+                    this.isOpen = !this.isOpen;
+                    if (this.isOpen) {
+                        this.renderDays();
+                    }
+                },
+
+                renderDays() {
+                    const firstDayIndex = new Date(this.currentYear, this.currentMonth, 1).getDay();
+                    const totalDays = new Date(this.currentYear, this.currentMonth + 1, 0).getDate();
+                    this.leadingDays = Array.from({ length: firstDayIndex }, (_, i) => i);
+                    this.daysInMonth = Array.from({ length: totalDays }, (_, i) => i + 1);
+                },
+
+                prevMonth() {
+                    if (this.currentMonth === 0) {
+                        this.currentMonth = 11;
+                        this.currentYear--;
+                    } else {
+                        this.currentMonth--;
+                    }
+                    this.renderDays();
+                },
+
+                nextMonth() {
+                    if (this.currentMonth === 11) {
+                        this.currentMonth = 0;
+                        this.currentYear++;
+                    } else {
+                        this.currentMonth++;
+                    }
+                    this.renderDays();
+                },
+
+                getDateStr(day) {
+                    const m = String(this.currentMonth + 1).padStart(2, '0');
+                    const d = String(day).padStart(2, '0');
+                    return this.currentYear + '-' + m + '-' + d;
+                },
+
+                isSelected(day) {
+                    return this.selectedDate === this.getDateStr(day);
+                },
+
+                isToday(day) {
+                    return this.todayStr === this.getDateStr(day);
+                },
+
+                setDate(dateStr) {
+                    this.selectedDate = dateStr;
+                    if (typeof onChange === 'function') {
+                        onChange(dateStr);
+                    }
+                    this.isOpen = false;
+                },
+
+                selectDay(day) {
+                    this.setDate(this.getDateStr(day));
+                },
+
+                selectToday() {
+                    this.currentYear = todayYear;
+                    this.currentMonth = today.getMonth();
+                    this.renderDays();
+                    this.setDate(this.todayStr);
+                },
+
+                clearDate() {
+                    this.setDate('');
+                }
+            };
+        });
+
         Alpine.data('logAktivitasHandler', () => ({
             isRefreshing: false,
             modalExportOpen: false, 

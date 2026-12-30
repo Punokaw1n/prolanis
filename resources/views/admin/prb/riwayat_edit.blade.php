@@ -141,22 +141,14 @@ input.form-control {
                 <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden resep-card">
                     
                     <!-- Resep Card Header -->
-                    <div class="px-5 py-3.5 bg-gradient-to-r from-slate-50 to-white border-b border-gray-200 flex items-center justify-between">
-                        <div class="flex items-center gap-2.5">
-                            <div class="size-8 rounded-lg bg-teal-600 text-white flex items-center justify-center shadow-2xs shrink-0">
-                                <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                </svg>
-                            </div>
-                            <div>
-                                <h2 class="text-base font-bold text-gray-800 flex items-center gap-2">
-                                    Edit Resep Internal
-                                    <span class="text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200/80 px-2 py-0.2 rounded-full">{{ $isPureAdmin ? 'PRB & SIMBOK' : 'PRB' }}</span>
-                                </h2>
-                                <p class="text-[11px] text-gray-500">Perbarui rincian obat, signa dosis, dan jadwal tanggal resep pasien</p>
-                            </div>
+                    <div class="px-5 py-3.5 bg-white border-b border-gray-200 flex items-center justify-between">
+                        <div>
+                            <h2 class="text-base font-bold text-gray-800 flex items-center gap-2">
+                                Edit Resep Internal
+                                <span class="text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200/80 px-2 py-0.2 rounded-full">{{ $isPureAdmin ? 'PRB & SIMBOK' : 'PRB' }}</span>
+                            </h2>
+                            <p class="text-[11px] text-gray-500">Perbarui rincian obat, signa dosis, dan jadwal tanggal resep pasien</p>
                         </div>
-
                     </div>
 
                     <!-- Metadata Grid Pasien & Resep (Format Tabel Ringkas ala Gambar 1) -->
@@ -849,19 +841,12 @@ input.form-control {
             class="bg-white rounded-2xl shadow-2xl border border-gray-200 max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden text-start">
             
             <!-- Header Modal -->
-            <div class="px-5 py-3.5 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex items-center justify-between border-b border-slate-700 shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <div class="size-8 rounded-lg bg-sky-500 text-white flex items-center justify-center shadow-xs">
-                        <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-bold">Cetak Lembar Resep Dokter</h3>
-                        <p class="text-[11px] text-slate-300">Format resmi resep klinis Puskesmas Kalijudan Surabaya</p>
-                    </div>
+            <div class="px-5 py-4 bg-white border-b border-gray-200 flex items-start justify-between gap-4 shrink-0">
+                <div>
+                    <h3 class="text-sm font-bold text-gray-900">Cetak Lembar Resep Dokter</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">Format resmi resep klinis Puskesmas Kalijudan Surabaya</p>
                 </div>
-                <button type="button" @click="showModalCetak = false" class="size-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 flex items-center justify-center transition-colors">
+                <button type="button" @click="showModalCetak = false" class="shrink-0 size-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors cursor-pointer">
                     <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -1251,19 +1236,12 @@ input.form-control {
         @keydown.escape.window="showModalNoHp = false">
         <div @click.outside="showModalNoHp = false"
             class="bg-white border border-gray-200 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
-            <div class="px-5 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="size-9 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
-                        <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-bold text-gray-900">Nomor Telepon Pasien Masih Kosong</h3>
-                        <p class="text-[11px] text-amber-800">{{ $prb->pasien->nama }}</p>
-                    </div>
+            <div class="px-5 py-4 bg-white border-b border-gray-200 flex items-start justify-between gap-4">
+                <div>
+                    <h3 class="text-sm font-bold text-gray-900">Nomor Telepon Pasien Masih Kosong</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">{{ $prb->pasien->nama }}</p>
                 </div>
-                <button type="button" @click="showModalNoHp = false" class="size-8 rounded-lg border border-amber-200 bg-white text-gray-500 hover:text-gray-800 flex items-center justify-center cursor-pointer">&times;</button>
+                <button type="button" @click="showModalNoHp = false" class="shrink-0 size-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors cursor-pointer">&times;</button>
             </div>
             <div class="p-5 space-y-3">
                 <p class="text-xs text-gray-600 leading-relaxed">
@@ -1310,19 +1288,12 @@ input.form-control {
             class="bg-white rounded-2xl shadow-2xl border border-gray-100 max-w-lg w-full overflow-hidden text-start">
             
             <!-- Header Modal -->
-            <div class="px-5 py-4 bg-gradient-to-r from-blue-50 to-indigo-50/50 border-b border-gray-100 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="size-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shadow-xs shrink-0">
-                        <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-bold text-gray-900">Tambah Obat Baru ke Master</h3>
-                        <p class="text-xs text-gray-500">Daftarkan obat baru dan masukkan langsung ke resep pasien</p>
-                    </div>
+            <div class="px-5 py-4 bg-white border-b border-gray-200 flex items-start justify-between gap-4">
+                <div>
+                    <h3 class="text-sm font-bold text-gray-900">Tambah Obat Baru ke Master</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">Daftarkan obat baru dan masukkan langsung ke resep pasien</p>
                 </div>
-                <button type="button" @click="showModalObatBaru = false" class="size-8 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 inline-flex items-center justify-center transition-colors">
+                <button type="button" @click="showModalObatBaru = false" class="shrink-0 size-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 inline-flex items-center justify-center transition-colors cursor-pointer">
                     <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -1413,18 +1384,10 @@ input.form-control {
                 </div>
 
                 <!-- Live Preview Format di Database Master -->
-                <div class="p-3 bg-blue-50/70 rounded-xl border border-blue-200/60 flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                        <div class="size-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                            <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m8.5 8.5 7 7" />
-                            </svg>
-                        </div>
-                        <div>
-                            <span class="text-[10px] uppercase font-bold text-blue-600 tracking-wider block">Preview di Master Obat</span>
-                            <span class="text-sm font-bold text-gray-900" x-text="namaLengkapObatBaru || 'Nama obat belum diisi...'"></span>
-                        </div>
+                <div class="p-3 bg-gray-50 rounded-xl border border-gray-200 flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[10px] uppercase font-semibold text-gray-500 tracking-wider block">Preview di Master Obat</span>
+                        <span class="text-sm font-bold text-gray-900" x-text="namaLengkapObatBaru || 'Nama obat belum diisi...'"></span>
                     </div>
                     <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0"
                         :class="formObatBaru.kategori === 'prb' ? 'bg-teal-100 text-teal-800' : 'bg-indigo-100 text-indigo-800'"

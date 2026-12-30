@@ -111,23 +111,16 @@
                      class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden text-left"
                      @click.outside="if (status !== 'uploading') { importModalOpen = false; resetForm(); }">
 
-                    <div class="px-6 py-5 bg-gradient-to-r from-emerald-50 to-teal-50/40 border-b border-gray-100 flex items-center justify-between">
-                        <div class="flex items-center gap-3">
-                            <div class="size-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
-                                <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m6.75 12-3-3m0 0-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-                                </svg>
-                            </div>
-                            <div>
-                                <h3 class="text-base font-bold text-gray-900" id="modal-import-pegawai">
-                                    Import Data Pegawai
-                                </h3>
-                                <p class="text-xs text-gray-500 mt-0.5">
-                                    Upload file Excel data pegawai untuk membuat akun petugas.
-                                </p>
-                            </div>
+                    <div class="px-6 py-4 bg-white border-b border-gray-200 flex items-start justify-between gap-4">
+                        <div>
+                            <h3 class="text-base font-bold text-gray-900" id="modal-import-pegawai">
+                                Import Data Pegawai
+                            </h3>
+                            <p class="text-xs text-gray-500 mt-0.5">
+                                Upload file Excel data pegawai untuk membuat akun petugas.
+                            </p>
                         </div>
-                        <button type="button" @click="if (status !== 'uploading') { importModalOpen = false; resetForm(); }" class="size-8 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-white flex items-center justify-center transition-colors">
+                        <button type="button" @click="if (status !== 'uploading') { importModalOpen = false; resetForm(); }" class="shrink-0 size-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors cursor-pointer">
                             <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                             </svg>

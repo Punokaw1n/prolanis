@@ -471,6 +471,24 @@
 
                     <!-- Body Action: Tombol Beri Obat & Nota Resep/Cetak Aktif -->
                     <div x-show="actionOpen" x-transition.duration.200ms class="p-4 space-y-2.5">
+                        @if($isPureAdmin ?? false)
+                            <div class="pb-1">
+                                <label for="petugas_farmasi_id" class="block text-[11px] font-bold text-gray-600 mb-1">
+                                    Apoteker / Petugas Farmasi
+                                </label>
+                                <select id="petugas_farmasi_id" name="petugas_farmasi_id"
+                                        class="py-2 px-2.5 block w-full border border-gray-300 rounded-lg text-xs font-medium text-gray-800 bg-white focus:border-teal-500 focus:ring-teal-500">
+                                    <option value="">-- Gunakan Akun Saat Ini ({{ auth()->user()?->nama }}) --</option>
+                                    @foreach($daftarPetugasFarmasi as $apoteker)
+                                        <option value="{{ $apoteker->id }}"
+                                            @selected((int) old('petugas_farmasi_id', $riwayat->petugas_farmasi_id) === (int) $apoteker->id)>
+                                            {{ $apoteker->nama_gelar ?: $apoteker->nama }}@if($apoteker->jabatan) ({{ $apoteker->jabatan }})@endif
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
+
                         <!-- Tombol Utama: OBAT / BERI OBAT (Merah/Coral SIMPUS) -->
                         <button type="submit" 
                                 :disabled="adaPerubahanDokter || isCheckingBeforeSubmit"
@@ -555,23 +573,16 @@
         <div @click.outside="showModalCetak = false"
             class="bg-white rounded-2xl shadow-2xl border border-gray-200 max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden text-start">
             
-            <!-- Header Modal -->
-            <div class="px-5 py-3.5 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex items-center justify-between border-b border-slate-700 shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <div class="size-8 rounded-lg bg-sky-500 text-white flex items-center justify-center shadow-xs">
-                        <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-bold">Cetak Lembar Resep Dokter</h3>
-                        <p class="text-[11px] text-slate-300">Format resmi resep klinis Puskesmas Kalijudan Surabaya</p>
-                    </div>
-                </div>
-                <button type="button" @click="showModalCetak = false" class="size-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 flex items-center justify-center transition-colors">
-                    <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-                </button>
+        <!-- Header Modal -->
+        <div class="px-5 py-4 bg-white border-b border-gray-200 flex items-start justify-between gap-4 shrink-0">
+            <div>
+                <h3 class="text-sm font-bold text-gray-900">Cetak Lembar Resep Dokter</h3>
+                <p class="text-xs text-gray-500 mt-0.5">Format resmi resep klinis Puskesmas Kalijudan Surabaya</p>
             </div>
+            <button type="button" @click="showModalCetak = false" class="shrink-0 size-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors cursor-pointer">
+                <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+            </button>
+        </div>
 
             <!-- Body Modal: 2 Kolom (Pengaturan Cetak di Kiri, Live Preview di Kanan) -->
             <div class="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 bg-slate-50">
@@ -824,20 +835,13 @@
         <div @click.outside="tutupModalStokKosong()"
              class="bg-white border border-gray-200 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
             <!-- Header Modal -->
-            <div class="px-5 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="size-9 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
-                        <svg class="size-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-bold text-gray-900">Input Jumlah Obat yang Kurang</h3>
-                        <p class="text-[11px] text-amber-800" x-text="modalStokKosong.namaObat"></p>
-                    </div>
+            <div class="px-5 py-4 bg-white border-b border-gray-200 flex items-start justify-between gap-4">
+                <div>
+                    <h3 class="text-sm font-bold text-gray-900">Input Jumlah Obat yang Kurang</h3>
+                    <p class="text-xs text-gray-500 mt-0.5" x-text="modalStokKosong.namaObat"></p>
                 </div>
                 <button type="button" @click="tutupModalStokKosong()"
-                        class="size-8 rounded-lg border border-amber-200 bg-white text-gray-500 hover:text-gray-800 hover:bg-gray-50 flex items-center justify-center">
+                        class="shrink-0 size-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors cursor-pointer">
                     <svg class="size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                     </svg>

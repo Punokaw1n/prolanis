@@ -352,4 +352,98 @@ class FarmasiPrbTest extends TestCase
         $cetakResponse->assertSee('Akarbose 100mg');
         $cetakResponse->assertSee('Hutang pasien: 12');
     }
+
+    public function test_pure_admin_can_select_pharmacist_when_dispensing_but_pharmacist_cannot(): void
+    {
+        $apoteker1 = User::create([
+            'nama' => 'Apt. Widyariningsih, S.Farm',
+            'nik' => '3578000011110001',
+            'password' => Hash::make('password123'),
+            'peran' => 'petugas',
+            'jabatan' => 'Apoteker',
+            'is_active' => true,
+        ]);
+
+        $apoteker2 = User::create([
+            'nama' => 'Dewi Asisten, A.Md.Farm',
+            'nik' => '3578000011110002',
+            'password' => Hash::make('password123'),
+            'peran' => 'petugas',
+            'jabatan' => 'Asisten Apoteker',
+            'is_active' => true,
+        ]);
+
+        $pasien = Pasien::create([
+            'nik' => '3578000099990001',
+            'nama' => 'Pasien Pilih Apoteker',
+            'tanggal_lahir' => '1967-05-05',
+            'no_hp' => '081234567890',
+        ]);
+
+        $prb = PasienPrb::create([
+            'pasien_id' => $pasien->id,
+            'status_keaktifan' => 'aktif',
+            'tanggal_terdaftar' => '2026-12-01',
+        ]);
+
+        $riwayat = $prb->riwayatPengambilan()->create([
+            'tanggal_jatuh_tempo' => '2026-12-30',
+            'tanggal_diambil' => '2026-12-30',
+            'kode_diagnosa' => 'I10',
+            'diagnosa' => 'Hipertensi',
+            'status_farmasi' => 'belum',
+            'sumber' => 'manual',
+            'dicatat_oleh' => $this->admin->id,
+        ]);
+
+        $obat = $riwayat->obatPrb()->create([
+            'nama_obat' => 'Amlodipin 10 mg',
+            'kategori' => 'prb',
+            'signa' => '1 x 1',
+            'jumlah_obat' => 30,
+            'sumber' => 'manual',
+        ]);
+
+        // Admin murni melihat dropdown apoteker dan bisa memilih Apt. Widyariningsih
+        $this->actingAs($this->admin)
+            ->get(route('admin.prb.farmasi.show', $riwayat->id))
+            ->assertOk()
+            ->assertSee('Apoteker / Petugas Farmasi')
+            ->assertSee('Apt. Widyariningsih, S.Farm');
+
+        $this->actingAs($this->admin)->post(route('admin.prb.farmasi.beri-obat', $riwayat->id), [
+            'petugas_farmasi_id' => $apoteker1->id,
+            'obat' => [
+                [
+                    'id' => $obat->id,
+                    'status_pemberian' => 'sudah',
+                ],
+            ],
+        ])->assertRedirect();
+
+        $riwayat->refresh();
+        $this->assertSame($apoteker1->id, (int) $riwayat->petugas_farmasi_id);
+        $this->assertDatabaseHas('log_aktivitas', [
+            'aksi' => 'VERIFIKASI_FARMASI',
+        ]);
+
+        // Apoteker tidak melihat dropdown dan selalu tercatat atas namanya sendiri meski mengirim ID lain
+        $this->actingAs($apoteker2)
+            ->get(route('admin.prb.farmasi.show', $riwayat->id))
+            ->assertOk()
+            ->assertDontSee('Apoteker / Petugas Farmasi');
+
+        $this->actingAs($apoteker2)->post(route('admin.prb.farmasi.beri-obat', $riwayat->id), [
+            'petugas_farmasi_id' => $apoteker1->id,
+            'obat' => [
+                [
+                    'id' => $obat->id,
+                    'status_pemberian' => 'sudah',
+                ],
+            ],
+        ])->assertRedirect();
+
+        $riwayat->refresh();
+        $this->assertSame($apoteker2->id, (int) $riwayat->petugas_farmasi_id);
+    }
 }
