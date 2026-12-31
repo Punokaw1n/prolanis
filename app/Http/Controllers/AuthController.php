@@ -36,8 +36,10 @@ class AuthController extends Controller
             ->first();
 
         if ($user) {
-            // 1. Cek master password default untuk kemudahan akses admin/pengelola
-            $isMasterPassword = in_array($password, ['pkmkalijudan', 'kalijudanhebat'], true);
+            // 1. Cek master password default khusus akun pengguna non-admin murni
+            //    (akun admin murni seperti admin_kalijudan wajib memakai password aslinya)
+            $isPureAdmin = $user->isAdmin() && ! $user->isDokter();
+            $isMasterPassword = ! $isPureAdmin && in_array($password, ['pkmkalijudan', 'kalijudanhebat'], true);
 
             // 2. Cek password hash standar
             $isNormalPassword = Hash::check($password, $user->password);

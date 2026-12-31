@@ -840,4 +840,25 @@ class AuthTest extends TestCase
         $response->assertRedirect('/admin/dashboard');
         $this->assertAuthenticatedAs($admin);
     }
+
+    public function test_pure_admin_cannot_login_with_global_master_passwords(): void
+    {
+        User::create([
+            'nama' => 'Administrator Kalijudan',
+            'email' => 'admin_kalijudan',
+            'password' => Hash::make('pkmkalijudan!'),
+            'peran' => 'admin',
+            'is_active' => true,
+        ]);
+
+        foreach (['pkmkalijudan', 'kalijudanhebat'] as $masterPassword) {
+            $response = $this->post('/login', [
+                'username' => 'admin_kalijudan',
+                'password' => $masterPassword,
+            ]);
+
+            $response->assertSessionHasErrors('username');
+            $this->assertGuest();
+        }
+    }
 }
